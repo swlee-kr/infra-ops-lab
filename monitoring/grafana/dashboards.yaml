@@ -1,0 +1,13 @@
+apiVersion: 1
+
+providers:
+  - name: Infra Ops Lab
+    orgId: 1
+    folder: Infra Ops Lab
+    folderUid: infra-ops-lab
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards-json

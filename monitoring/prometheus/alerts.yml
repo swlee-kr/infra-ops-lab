@@ -1,0 +1,91 @@
+groups:
+  - name: kubernetes-infrastructure
+    interval: 15s
+    rules:
+      - alert: PrometheusTargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: warning
+          layer: monitoring
+        annotations:
+          summary: "Prometheus target is unavailable"
+          description: "Target {{ $labels.job }} / {{ $labels.instance }} has been unreachable for at least 2 minutes."
+          operator_action: "Open Prometheus Targets, then verify the affected exporter, Pod, Service endpoints, and network path."
+
+      - alert: KubernetesNodeNotReady
+        expr: max by (node) (kube_node_status_condition{condition="Ready",status="true"}) == 0
+        for: 2m
+        labels:
+          severity: critical
+          layer: kubernetes
+        annotations:
+          summary: "Kubernetes node is NotReady"
+          description: "Node {{ $labels.node }} has remained NotReady for at least 2 minutes."
+          operator_action: "Inspect node conditions and events, then verify VM state, network, kubelet, and containerd."
+
+      - alert: ApplicationReplicasUnavailable
+        expr: kube_deployment_status_replicas_available{namespace="application",deployment="monitoring-app"} < kube_deployment_spec_replicas{namespace="application",deployment="monitoring-app"}
+        for: 2m
+        labels:
+          severity: warning
+          layer: kubernetes
+          application: monitoring-app
+        annotations:
+          summary: "Application has fewer available replicas than desired"
+          description: "monitoring-app has {{ $value }} available replicas, below the desired replica count, for at least 2 minutes."
+          operator_action: "Check Deployment, Pods, Events, readiness probes, image pull status, and node placement."
+
+      - alert: ApplicationPodRestarting
+        expr: sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total{namespace="application",container="monitoring-app"}[10m])) > 0
+        for: 1m
+        labels:
+          severity: warning
+          layer: kubernetes
+          application: monitoring-app
+        annotations:
+          summary: "Application Pod restarted"
+          description: "Pod {{ $labels.pod }} restarted during the last 10 minutes."
+          operator_action: "Inspect the Pod last state, Events, current and previous logs, probes, and resource limits."
+
+  - name: application-observability
+    interval: 15s
+    rules:
+      - alert: ApplicationHighErrorRate
+        expr: |
+          (
+            sum(rate(http_server_requests_seconds_count{job="monitoring-app",status=~"5.."}[5m]))
+            /
+            sum(rate(http_server_requests_seconds_count{job="monitoring-app"}[5m]))
+          ) > 0.05
+          and
+          sum(rate(http_server_requests_seconds_count{job="monitoring-app"}[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          layer: application
+          application: monitoring-app
+        annotations:
+          summary: "Application HTTP 5xx rate is high"
+          description: "The 5xx ratio has exceeded 5% for 5 minutes while traffic was present."
+          operator_action: "Compare request rate and latency, then inspect application logs for the same time range."
+
+      - alert: ApplicationHighP95Latency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (
+              rate(http_server_requests_seconds_bucket{job="monitoring-app",uri=~"/api/.*"}[5m])
+            )
+          ) > 1
+          and
+          sum(rate(http_server_requests_seconds_count{job="monitoring-app",uri=~"/api/.*"}[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          layer: application
+          application: monitoring-app
+        annotations:
+          summary: "Application p95 latency is high"
+          description: "Application API p95 latency has exceeded 1 second for 5 minutes while traffic was present."
+          operator_action: "Identify the slow URI in Grafana, correlate the time range with Loki logs, and inspect Pod CPU and memory."

@@ -1,0 +1,1044 @@
+{
+  "schema_version": 1,
+  "collected_at": "2026-11-24T15:45:50+09:00",
+  "scenario": "cpu-overload",
+  "affected_host": "k8s-worker1",
+  "safety": {
+    "mode": "read-only",
+    "note": "No remediation or infrastructure-changing command was executed."
+  },
+  "kubernetes": {
+    "nodes": {
+      "command": [
+        "kubectl",
+        "get",
+        "nodes",
+        "-o",
+        "wide"
+      ],
+      "exit_code": 0,
+      "stdout": "NAME          STATUS   ROLES           AGE   VERSION   INTERNAL-IP     EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION              CONTAINER-RUNTIME\nk8s-master    Ready    control-plane   63d   v1.37.0   192.168.64.8    <none>        Ubuntu 24.04.5 LTS   6.8.0-146-generic (arm64)   containerd://2.2.1\nk8s-worker1   Ready    <none>          63d   v1.37.0   192.168.64.9    <none>        Ubuntu 24.04.5 LTS   6.8.0-146-generic (arm64)   containerd://2.2.1\nk8s-worker2   Ready    <none>          63d   v1.37.0   192.168.64.10   <none>        Ubuntu 24.04.5 LTS   6.8.0-146-generic (arm64)   containerd://2.2.1",
+      "stderr": ""
+    },
+    "application_pods": {
+      "command": [
+        "kubectl",
+        "get",
+        "pods",
+        "-n",
+        "application",
+        "-o",
+        "wide"
+      ],
+      "exit_code": 0,
+      "stdout": "NAME                              READY   STATUS    RESTARTS      AGE   IP            NODE          NOMINATED NODE   READINESS GATES\nmonitoring-app-85bfc7fddb-6fxbd   1/1     Running   2 (24h ago)   55d   10.244.2.20   k8s-worker2   <none>           <none>\nmonitoring-app-85bfc7fddb-cxnxq   1/1     Running   2 (24h ago)   55d   10.244.1.21   k8s-worker1   <none>           <none>",
+      "stderr": ""
+    },
+    "application_deployment": {
+      "command": [
+        "kubectl",
+        "get",
+        "deployment",
+        "monitoring-app",
+        "-n",
+        "application",
+        "-o",
+        "yaml"
+      ],
+      "exit_code": 0,
+      "stdout": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: \"8\"\n    kubectl.kubernetes.io/last-applied-configuration: |\n      {\"apiVersion\":\"apps/v1\",\"kind\":\"Deployment\",\"metadata\":{\"annotations\":{},\"labels\":{\"app\":\"monitoring-app\"},\"name\":\"monitoring-app\",\"namespace\":\"application\"},\"spec\":{\"replicas\":2,\"selector\":{\"matchLabels\":{\"app\":\"monitoring-app\"}},\"strategy\":{\"rollingUpdate\":{\"maxSurge\":1,\"maxUnavailable\":0},\"type\":\"RollingUpdate\"},\"template\":{\"metadata\":{\"labels\":{\"app\":\"monitoring-app\"}},\"spec\":{\"containers\":[{\"env\":[{\"name\":\"APP_VERSION\",\"value\":\"v3\"}],\"image\":\"docker.io/dltjddn0924/monitoring-app:v3\",\"imagePullPolicy\":\"IfNotPresent\",\"lifecycle\":{\"preStop\":{\"exec\":{\"command\":[\"/bin/sh\",\"-c\",\"sleep 5\"]}}},\"livenessProbe\":{\"failureThreshold\":3,\"httpGet\":{\"path\":\"/actuator/health/liveness\",\"port\":\"http\"},\"initialDelaySeconds\":30,\"periodSeconds\":10,\"timeoutSeconds\":2},\"name\":\"monitoring-app\",\"ports\":[{\"containerPort\":8080,\"name\":\"http\"}],\"readinessProbe\":{\"failureThreshold\":3,\"httpGet\":{\"path\":\"/actuator/health/readiness\",\"port\":\"http\"},\"initialDelaySeconds\":10,\"periodSeconds\":5,\"timeoutSeconds\":2},\"resources\":{\"limits\":{\"cpu\":\"500m\",\"memory\":\"384Mi\"},\"requests\":{\"cpu\":\"100m\",\"memory\":\"128Mi\"}},\"securityContext\":{\"allowPrivilegeEscalation\":false,\"capabilities\":{\"drop\":[\"ALL\"]}}}],\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"terminationGracePeriodSeconds\":30,\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app\":\"monitoring-app\"}},\"matchLabelKeys\":[\"pod-template-hash\"],\"maxSkew\":1,\"minDomains\":2,\"nodeAffinityPolicy\":\"Honor\",\"nodeTaintsPolicy\":\"Honor\",\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"DoNotSchedule\"}]}}}}\n  creationTimestamp: \"2026-09-22T05:32:13Z\"\n  generation: 8\n  labels:\n    app: monitoring-app\n  name: monitoring-app\n  namespace: application\n  resourceVersion: \"96011\"\n  uid: 7d65dccf-c119-49b5-a6b3-b8089cb58146\nspec:\n  progressDeadlineSeconds: 600\n  replicas: 2\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: monitoring-app\n  strategy:\n    rollingUpdate:\n      maxSurge: 1\n      maxUnavailable: 0\n    type: RollingUpdate\n  template:\n    metadata:\n      annotations:\n        kubectl.kubernetes.io/restartedAt: \"2026-09-22T17:16:28+09:00\"\n      labels:\n        app: monitoring-app\n    spec:\n      containers:\n      - env:\n        - name: APP_VERSION\n          value: v3\n        image: docker.io/dltjddn0924/monitoring-app:v3\n        imagePullPolicy: IfNotPresent\n        lifecycle:\n          preStop:\n            exec:\n              command:\n              - /bin/sh\n              - -c\n              - sleep 5\n        livenessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /actuator/health/liveness\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 10\n          successThreshold: 1\n          timeoutSeconds: 2\n        name: monitoring-app\n        ports:\n        - containerPort: 8080\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /actuator/health/readiness\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 2\n        resources:\n          limits:\n            cpu: 500m\n            memory: 384Mi\n          requests:\n            cpu: 100m\n            memory: 128Mi\n        securityContext:\n          allowPrivilegeEscalation: false\n          capabilities:\n            drop:\n            - ALL\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext:\n        runAsGroup: 10001\n        runAsNonRoot: true\n        runAsUser: 10001\n        seccompProfile:\n          type: RuntimeDefault\n      terminationGracePeriodSeconds: 30\n      topologySpreadConstraints:\n      - labelSelector:\n          matchLabels:\n            app: monitoring-app\n        matchLabelKeys:\n        - pod-template-hash\n        maxSkew: 1\n        minDomains: 2\n        nodeAffinityPolicy: Honor\n        nodeTaintsPolicy: Honor\n        topologyKey: kubernetes.io/hostname\n        whenUnsatisfiable: DoNotSchedule\nstatus:\n  availableReplicas: 2\n  conditions:\n  - lastTransitionTime: \"2026-09-22T06:09:24Z\"\n    lastUpdateTime: \"2026-09-29T10:23:46Z\"\n    message: ReplicaSet \"monitoring-app-85bfc7fddb\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: \"True\"\n    type: Progressing\n  - lastTransitionTime: \"2026-11-23T06:31:10Z\"\n    lastUpdateTime: \"2026-11-23T06:31:10Z\"\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: \"True\"\n    type: Available\n  observedGeneration: 8\n  readyReplicas: 2\n  replicas: 2\n  terminatingReplicas: 0\n  updatedReplicas: 2",
+      "stderr": ""
+    },
+    "monitoring_pods": {
+      "command": [
+        "kubectl",
+        "get",
+        "pods",
+        "-n",
+        "monitoring",
+        "-o",
+        "wide"
+      ],
+      "exit_code": 0,
+      "stdout": "NAME                                  READY   STATUS    RESTARTS      AGE   IP            NODE          NOMINATED NODE   READINESS GATES\nalertmanager-6fd8d77f6b-k6b9d         1/1     Running   0             51m   10.244.0.12   k8s-master    <none>           <none>\nalloy-6f59dfb9c8-jkq5k                1/1     Running   1 (24h ago)   24h   10.244.2.19   k8s-worker2   <none>           <none>\ngrafana-795f5876c9-rc8fr              1/1     Running   1 (24h ago)   24h   10.244.2.18   k8s-worker2   <none>           <none>\nkube-state-metrics-5f6df6cfcf-5qqww   1/1     Running   1 (24h ago)   24h   10.244.0.10   k8s-master    <none>           <none>\nloki-c54d455d-dz2s6                   1/1     Running   1 (24h ago)   24h   10.244.2.17   k8s-worker2   <none>           <none>\nprometheus-d78768857-2fshb            1/1     Running   1 (24h ago)   24h   10.244.0.11   k8s-master    <none>           <none>",
+      "stderr": ""
+    },
+    "warning_events": {
+      "command": [
+        "kubectl",
+        "get",
+        "events",
+        "--all-namespaces",
+        "--field-selector",
+        "type=Warning",
+        "--sort-by=.metadata.creationTimestamp"
+      ],
+      "exit_code": 0,
+      "stdout": "NAMESPACE    LAST SEEN   TYPE      REASON                         OBJECT                               MESSAGE\nmonitoring   51m         Warning   FailedDelete                   replicaset/alertmanager-54dcdcd9bc   Error deleting: Unauthorized\nmonitoring   51m         Warning   FailedToUpdateEndpoint         endpoints/alertmanager               Failed to update endpoint monitoring/alertmanager: Unauthorized\nmonitoring   51m         Warning   FailedToUpdateEndpointSlices   service/alertmanager                 Error updating Endpoint Slices for Service monitoring/alertmanager: failed to update alertmanager-6r2f8 EndpointSlice for Service monitoring/alertmanager: Unauthorized",
+      "stderr": ""
+    }
+  },
+  "prometheus": {
+    "targets_up": {
+      "ok": true,
+      "status": 200,
+      "data": {
+        "status": "success",
+        "data": {
+          "resultType": "vector",
+          "result": [
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-master",
+                "job": "kubernetes-resource",
+                "node": "k8s-master"
+              },
+              "value": [
+                1795502751.381,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-master",
+                "job": "kubernetes-cadvisor",
+                "node": "k8s-master"
+              },
+              "value": [
+                1795502751.381,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker2",
+                "job": "kubernetes-kubelet",
+                "node": "k8s-worker2"
+              },
+              "value": [
+                1795502751.381,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-master",
+                "job": "kubernetes-kubelet",
+                "node": "k8s-master"
+              },
+              "value": [
+                1795502751.381,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker1",
+                "job": "kubernetes-cadvisor",
+                "node": "k8s-worker1"
+              },
+              "value": [
+                1795502751.381,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "localhost:9090",
+                "job": "prometheus"
+              },
+              "value": [
+                1795502751.381,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker1",
+                "job": "kubernetes-kubelet",
+                "node": "k8s-worker1"
+              },
+              "value": [
+                1795502751.381,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics"
+              },
+              "value": [
+                1795502751.381,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker2",
+                "job": "kubernetes-resource",
+                "node": "k8s-worker2"
+              },
+              "value": [
+                1795502751.381,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "10.244.2.20:8080",
+                "job": "monitoring-app",
+                "namespace": "application",
+                "node": "k8s-worker2",
+                "pod": "monitoring-app-85bfc7fddb-6fxbd"
+              },
+              "value": [
+                1795502751.381,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "10.244.1.21:8080",
+                "job": "monitoring-app",
+                "namespace": "application",
+                "node": "k8s-worker1",
+                "pod": "monitoring-app-85bfc7fddb-cxnxq"
+              },
+              "value": [
+                1795502751.381,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "kubernetes.default.svc:443",
+                "job": "kubernetes-apiserver"
+              },
+              "value": [
+                1795502751.381,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker1",
+                "job": "kubernetes-resource",
+                "node": "k8s-worker1"
+              },
+              "value": [
+                1795502751.381,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker2",
+                "job": "kubernetes-cadvisor",
+                "node": "k8s-worker2"
+              },
+              "value": [
+                1795502751.381,
+                "1"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "node_ready": {
+      "ok": true,
+      "status": 200,
+      "data": {
+        "status": "success",
+        "data": {
+          "resultType": "vector",
+          "result": [
+            {
+              "metric": {
+                "__name__": "kube_node_status_condition",
+                "condition": "Ready",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "node": "k8s-master",
+                "status": "true"
+              },
+              "value": [
+                1795502751.385,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "kube_node_status_condition",
+                "condition": "Ready",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "node": "k8s-worker1",
+                "status": "true"
+              },
+              "value": [
+                1795502751.385,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "kube_node_status_condition",
+                "condition": "Ready",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "node": "k8s-worker2",
+                "status": "true"
+              },
+              "value": [
+                1795502751.385,
+                "1"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "available_replicas": {
+      "ok": true,
+      "status": 200,
+      "data": {
+        "status": "success",
+        "data": {
+          "resultType": "vector",
+          "result": [
+            {
+              "metric": {
+                "__name__": "kube_deployment_status_replicas_available",
+                "deployment": "monitoring-app",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "namespace": "application"
+              },
+              "value": [
+                1795502751.387,
+                "2"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "pod_restarts": {
+      "ok": true,
+      "status": 200,
+      "data": {
+        "status": "success",
+        "data": {
+          "resultType": "vector",
+          "result": [
+            {
+              "metric": {
+                "__name__": "kube_pod_container_status_restarts_total",
+                "container": "monitoring-app",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "namespace": "application",
+                "pod": "monitoring-app-85bfc7fddb-6fxbd",
+                "uid": "24b5ce50-d281-4cdc-a606-accc68867b63"
+              },
+              "value": [
+                1795502751.388,
+                "2"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "kube_pod_container_status_restarts_total",
+                "container": "monitoring-app",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "namespace": "application",
+                "pod": "monitoring-app-85bfc7fddb-cxnxq",
+                "uid": "5429c429-04eb-45ef-bb00-f1f86f8f2127"
+              },
+              "value": [
+                1795502751.388,
+                "2"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "active_prometheus_alerts": {
+      "ok": true,
+      "status": 200,
+      "data": {
+        "status": "success",
+        "data": {
+          "alerts": []
+        }
+      }
+    }
+  },
+  "alertmanager": {
+    "ok": true,
+    "status": 200,
+    "data": []
+  },
+  "service_probe": {
+    "ok": true,
+    "status": 200,
+    "data": {
+      "hostname": "monitoring-app-85bfc7fddb-6fxbd",
+      "message": "normal response",
+      "version": "v3"
+    }
+  },
+  "loki": {
+    "ok": true,
+    "status": 200,
+    "data": {
+      "status": "success",
+      "data": {
+        "resultType": "streams",
+        "result": [
+          {
+            "stream": {
+              "app": "monitoring-app",
+              "cluster": "infra-ops-lab",
+              "container": "monitoring-app",
+              "detected_level": "warn",
+              "instance": "application/monitoring-app-85bfc7fddb-6fxbd:monitoring-app",
+              "job": "application/monitoring-app",
+              "namespace": "application",
+              "node": "k8s-worker2",
+              "pod": "monitoring-app-85bfc7fddb-6fxbd",
+              "service_name": "monitoring-app",
+              "source": "pod"
+            },
+            "values": [
+              [
+                "1795500955745292571",
+                "2026-11-24T06:15:55.744Z  WARN 1 --- [monitoring-app] [nio-8080-exec-8] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500953639016991",
+                "2026-11-24T06:15:53.638Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500951527351976",
+                "2026-11-24T06:15:51.527Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500945192321190",
+                "2026-11-24T06:15:45.191Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500943080555222",
+                "2026-11-24T06:15:43.080Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500936750623768",
+                "2026-11-24T06:15:36.750Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500932533348980",
+                "2026-11-24T06:15:32.532Z  WARN 1 --- [monitoring-app] [nio-8080-exec-8] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500930425261167",
+                "2026-11-24T06:15:30.424Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500926202801501",
+                "2026-11-24T06:15:26.202Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500919748833932",
+                "2026-11-24T06:15:19.747Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500917636992530",
+                "2026-11-24T06:15:17.636Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500913420525098",
+                "2026-11-24T06:15:13.420Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500911313659631",
+                "2026-11-24T06:15:11.313Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500909207981366",
+                "2026-11-24T06:15:09.207Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500907100856355",
+                "2026-11-24T06:15:07.099Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500904993958561",
+                "2026-11-24T06:15:04.993Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500900774720375",
+                "2026-11-24T06:15:00.774Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500898663902315",
+                "2026-11-24T06:14:58.663Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500896551593176",
+                "2026-11-24T06:14:56.551Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500894445892219",
+                "2026-11-24T06:14:54.445Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500892339205238",
+                "2026-11-24T06:14:52.338Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500883895114077",
+                "2026-11-24T06:14:43.894Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500879675555602",
+                "2026-11-24T06:14:39.674Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500875451035460",
+                "2026-11-24T06:14:35.450Z  WARN 1 --- [monitoring-app] [nio-8080-exec-8] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500871234935726",
+                "2026-11-24T06:14:31.233Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500869125912337",
+                "2026-11-24T06:14:29.125Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500862795446677",
+                "2026-11-24T06:14:22.795Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500860686696557",
+                "2026-11-24T06:14:20.685Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500858562377017",
+                "2026-11-24T06:14:18.561Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500854329499415",
+                "2026-11-24T06:14:14.328Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500852219782655",
+                "2026-11-24T06:14:12.219Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500848002425244",
+                "2026-11-24T06:14:08.001Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500843782815534",
+                "2026-11-24T06:14:03.782Z  WARN 1 --- [monitoring-app] [nio-8080-exec-8] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500839562605862",
+                "2026-11-24T06:13:59.561Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500837452070645",
+                "2026-11-24T06:13:57.451Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500835342759547",
+                "2026-11-24T06:13:55.342Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500831126043079",
+                "2026-11-24T06:13:51.125Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500826911201218",
+                "2026-11-24T06:13:46.910Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500822693330122",
+                "2026-11-24T06:13:42.692Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500820586128438",
+                "2026-11-24T06:13:40.585Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500816373011741",
+                "2026-11-24T06:13:36.372Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500807937186880",
+                "2026-11-24T06:13:27.936Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500805827901707",
+                "2026-11-24T06:13:25.827Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500803720821305",
+                "2026-11-24T06:13:23.720Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500797396322410",
+                "2026-11-24T06:13:17.394Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500795286906335",
+                "2026-11-24T06:13:15.286Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500793180004749",
+                "2026-11-24T06:13:13.179Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500791071642210",
+                "2026-11-24T06:13:11.071Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500788965013014",
+                "2026-11-24T06:13:08.962Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500786853587484",
+                "2026-11-24T06:13:06.853Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500782637312530",
+                "2026-11-24T06:13:02.635Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500778417461037",
+                "2026-11-24T06:12:58.416Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500774195657716",
+                "2026-11-24T06:12:54.195Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500763647912754",
+                "2026-11-24T06:12:43.647Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500761536337228",
+                "2026-11-24T06:12:41.535Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500753081075300",
+                "2026-11-24T06:12:33.080Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500750974620352",
+                "2026-11-24T06:12:30.973Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500748865585797",
+                "2026-11-24T06:12:28.865Z  WARN 1 --- [monitoring-app] [nio-8080-exec-8] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ]
+            ]
+          },
+          {
+            "stream": {
+              "app": "monitoring-app",
+              "cluster": "infra-ops-lab",
+              "container": "monitoring-app",
+              "detected_level": "warn",
+              "instance": "application/monitoring-app-85bfc7fddb-cxnxq:monitoring-app",
+              "job": "application/monitoring-app",
+              "namespace": "application",
+              "node": "k8s-worker1",
+              "pod": "monitoring-app-85bfc7fddb-cxnxq",
+              "service_name": "monitoring-app",
+              "source": "pod"
+            },
+            "values": [
+              [
+                "1795500949422832056",
+                "2026-11-24T06:15:49.422Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500947311031620",
+                "2026-11-24T06:15:47.310Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500940980234883",
+                "2026-11-24T06:15:40.979Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500938870621564",
+                "2026-11-24T06:15:38.869Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500934651021174",
+                "2026-11-24T06:15:34.650Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500928322643139",
+                "2026-11-24T06:15:28.322Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500924099604302",
+                "2026-11-24T06:15:24.096Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500921866004321",
+                "2026-11-24T06:15:21.865Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500915536251458",
+                "2026-11-24T06:15:15.535Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500902890384031",
+                "2026-11-24T06:15:02.889Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500890234840206",
+                "2026-11-24T06:14:50.234Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500888126443794",
+                "2026-11-24T06:14:48.124Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500886013929552",
+                "2026-11-24T06:14:46.013Z  WARN 1 --- [monitoring-app] [nio-8080-exec-8] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500881791466884",
+                "2026-11-24T06:14:41.790Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500877570401962",
+                "2026-11-24T06:14:37.569Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500873346947371",
+                "2026-11-24T06:14:33.346Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500867023467928",
+                "2026-11-24T06:14:27.023Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500864912101963",
+                "2026-11-24T06:14:24.911Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500856452907381",
+                "2026-11-24T06:14:16.451Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500850119222605",
+                "2026-11-24T06:14:10.118Z  WARN 1 --- [monitoring-app] [nio-8080-exec-8] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500845902895275",
+                "2026-11-24T06:14:05.902Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500841680238026",
+                "2026-11-24T06:14:01.679Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500833242297846",
+                "2026-11-24T06:13:53.241Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500829024791124",
+                "2026-11-24T06:13:49.024Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500824808104372",
+                "2026-11-24T06:13:44.807Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500818488190153",
+                "2026-11-24T06:13:38.487Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500814272480744",
+                "2026-11-24T06:13:34.272Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500812162855623",
+                "2026-11-24T06:13:32.161Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500810052008769",
+                "2026-11-24T06:13:30.051Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500801621887616",
+                "2026-11-24T06:13:21.621Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500799513804088",
+                "2026-11-24T06:13:19.512Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500784749922565",
+                "2026-11-24T06:13:04.749Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500780537256976",
+                "2026-11-24T06:13:00.536Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500776312840461",
+                "2026-11-24T06:12:56.310Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500772096262072",
+                "2026-11-24T06:12:52.095Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500769984640038",
+                "2026-11-24T06:12:49.984Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500767874887312",
+                "2026-11-24T06:12:47.874Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500765767253347",
+                "2026-11-24T06:12:45.766Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500759431485975",
+                "2026-11-24T06:12:39.430Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500757315912634",
+                "2026-11-24T06:12:37.315Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500755205886500",
+                "2026-11-24T06:12:35.205Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500746763463710",
+                "2026-11-24T06:12:26.763Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ]
+            ]
+          }
+        ],
+        "stats": {
+          "summary": {
+            "bytesProcessedPerSecond": 745112,
+            "linesProcessedPerSecond": 4628,
+            "totalBytesProcessed": 30590,
+            "totalLinesProcessed": 190,
+            "execTime": 0.041054,
+            "queueTime": 0.003439,
+            "subqueries": 0,
+            "totalEntriesReturned": 100,
+            "splits": 1,
+            "shards": 1,
+            "totalPostFilterLines": 190,
+            "totalStructuredMetadataBytesProcessed": 1520
+          },
+          "querier": {
+            "store": {
+              "totalChunksRef": 0,
+              "totalChunksDownloaded": 0,
+              "chunksDownloadTime": 0,
+              "queryReferencedStructuredMetadata": false,
+              "queryUsedV2Engine": false,
+              "chunk": {
+                "headChunkBytes": 0,
+                "headChunkLines": 0,
+                "decompressedBytes": 0,
+                "decompressedLines": 0,
+                "compressedBytes": 0,
+                "totalDuplicates": 0,
+                "postFilterLines": 0,
+                "headChunkStructuredMetadataBytes": 0,
+                "decompressedStructuredMetadataBytes": 0
+              },
+              "chunkRefsFetchTime": 0,
+              "congestionControlLatency": 0,
+              "pipelineWrapperFilteredLines": 0,
+              "dataobj": {
+                "prePredicateDecompressedRows": 0,
+                "prePredicateDecompressedBytes": 0,
+                "prePredicateDecompressedStructuredMetadataBytes": 0,
+                "postPredicateRows": 0,
+                "postPredicateDecompressedBytes": 0,
+                "postPredicateStructuredMetadataBytes": 0,
+                "postFilterRows": 0,
+                "pagesScanned": 0,
+                "pagesDownloaded": 0,
+                "pagesDownloadedBytes": 0,
+                "pageBatches": 0,
+                "totalRowsAvailable": 0,
+                "totalPageDownloadTime": 0
+              }
+            },
+            "querierExecTime": 0.038958
+          },
+          "ingester": {
+            "totalReached": 1,
+            "totalChunksMatched": 2,
+            "totalBatches": 1,
+            "totalLinesSent": 100,
+            "store": {
+              "totalChunksRef": 0,
+              "totalChunksDownloaded": 0,
+              "chunksDownloadTime": 0,
+              "queryReferencedStructuredMetadata": false,
+              "queryUsedV2Engine": false,
+              "chunk": {
+                "headChunkBytes": 30590,
+                "headChunkLines": 190,
+                "decompressedBytes": 0,
+                "decompressedLines": 0,
+                "compressedBytes": 0,
+                "totalDuplicates": 0,
+                "postFilterLines": 190,
+                "headChunkStructuredMetadataBytes": 1520,
+                "decompressedStructuredMetadataBytes": 0
+              },
+              "chunkRefsFetchTime": 658978,
+              "congestionControlLatency": 0,
+              "pipelineWrapperFilteredLines": 0,
+              "dataobj": {
+                "prePredicateDecompressedRows": 0,
+                "prePredicateDecompressedBytes": 0,
+                "prePredicateDecompressedStructuredMetadataBytes": 0,
+                "postPredicateRows": 0,
+                "postPredicateDecompressedBytes": 0,
+                "postPredicateStructuredMetadataBytes": 0,
+                "postFilterRows": 0,
+                "pagesScanned": 0,
+                "pagesDownloaded": 0,
+                "pagesDownloadedBytes": 0,
+                "pageBatches": 0,
+                "totalRowsAvailable": 0,
+                "totalPageDownloadTime": 0
+              }
+            },
+            "recvWaitTime": 0.012551
+          },
+          "cache": {
+            "chunk": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "index": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "result": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "statsResult": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "volumeResult": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "seriesResult": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "labelResult": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "instantMetricResult": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            }
+          },
+          "index": {
+            "totalChunks": 0,
+            "postFilterChunks": 0,
+            "shardsDuration": 0,
+            "usedBloomFilters": false,
+            "totalStreams": 0,
+            "chunkRefsLookupTime": 0,
+            "bloomFilterTime": 0
+          }
+        }
+      }
+    }
+  }
+}

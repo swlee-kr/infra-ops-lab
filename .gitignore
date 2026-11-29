@@ -1,0 +1,22 @@
+# Local secret files
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Build and runtime artifacts
+app/.gradle/
+app/build/
+automation/__pycache__/
+*.py[cod]
+*.log
+
+# Editor and macOS metadata
+.DS_Store
+.idea/
+.vscode/
+
+# Local AI collaboration instructions (not portfolio content)
+AGENTS.md

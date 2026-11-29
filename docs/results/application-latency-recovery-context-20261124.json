@@ -1,0 +1,1044 @@
+{
+  "schema_version": 1,
+  "collected_at": "2026-11-24T15:23:56+09:00",
+  "scenario": "application-latency",
+  "affected_host": "monitoring-app",
+  "safety": {
+    "mode": "read-only",
+    "note": "No remediation or infrastructure-changing command was executed."
+  },
+  "kubernetes": {
+    "nodes": {
+      "command": [
+        "kubectl",
+        "get",
+        "nodes",
+        "-o",
+        "wide"
+      ],
+      "exit_code": 0,
+      "stdout": "NAME          STATUS   ROLES           AGE   VERSION   INTERNAL-IP     EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION              CONTAINER-RUNTIME\nk8s-master    Ready    control-plane   63d   v1.37.0   192.168.64.8    <none>        Ubuntu 24.04.5 LTS   6.8.0-146-generic (arm64)   containerd://2.2.1\nk8s-worker1   Ready    <none>          63d   v1.37.0   192.168.64.9    <none>        Ubuntu 24.04.5 LTS   6.8.0-146-generic (arm64)   containerd://2.2.1\nk8s-worker2   Ready    <none>          63d   v1.37.0   192.168.64.10   <none>        Ubuntu 24.04.5 LTS   6.8.0-146-generic (arm64)   containerd://2.2.1",
+      "stderr": ""
+    },
+    "application_pods": {
+      "command": [
+        "kubectl",
+        "get",
+        "pods",
+        "-n",
+        "application",
+        "-o",
+        "wide"
+      ],
+      "exit_code": 0,
+      "stdout": "NAME                              READY   STATUS    RESTARTS      AGE   IP            NODE          NOMINATED NODE   READINESS GATES\nmonitoring-app-85bfc7fddb-6fxbd   1/1     Running   2 (23h ago)   55d   10.244.2.20   k8s-worker2   <none>           <none>\nmonitoring-app-85bfc7fddb-cxnxq   1/1     Running   2 (23h ago)   55d   10.244.1.21   k8s-worker1   <none>           <none>",
+      "stderr": ""
+    },
+    "application_deployment": {
+      "command": [
+        "kubectl",
+        "get",
+        "deployment",
+        "monitoring-app",
+        "-n",
+        "application",
+        "-o",
+        "yaml"
+      ],
+      "exit_code": 0,
+      "stdout": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: \"8\"\n    kubectl.kubernetes.io/last-applied-configuration: |\n      {\"apiVersion\":\"apps/v1\",\"kind\":\"Deployment\",\"metadata\":{\"annotations\":{},\"labels\":{\"app\":\"monitoring-app\"},\"name\":\"monitoring-app\",\"namespace\":\"application\"},\"spec\":{\"replicas\":2,\"selector\":{\"matchLabels\":{\"app\":\"monitoring-app\"}},\"strategy\":{\"rollingUpdate\":{\"maxSurge\":1,\"maxUnavailable\":0},\"type\":\"RollingUpdate\"},\"template\":{\"metadata\":{\"labels\":{\"app\":\"monitoring-app\"}},\"spec\":{\"containers\":[{\"env\":[{\"name\":\"APP_VERSION\",\"value\":\"v3\"}],\"image\":\"docker.io/dltjddn0924/monitoring-app:v3\",\"imagePullPolicy\":\"IfNotPresent\",\"lifecycle\":{\"preStop\":{\"exec\":{\"command\":[\"/bin/sh\",\"-c\",\"sleep 5\"]}}},\"livenessProbe\":{\"failureThreshold\":3,\"httpGet\":{\"path\":\"/actuator/health/liveness\",\"port\":\"http\"},\"initialDelaySeconds\":30,\"periodSeconds\":10,\"timeoutSeconds\":2},\"name\":\"monitoring-app\",\"ports\":[{\"containerPort\":8080,\"name\":\"http\"}],\"readinessProbe\":{\"failureThreshold\":3,\"httpGet\":{\"path\":\"/actuator/health/readiness\",\"port\":\"http\"},\"initialDelaySeconds\":10,\"periodSeconds\":5,\"timeoutSeconds\":2},\"resources\":{\"limits\":{\"cpu\":\"500m\",\"memory\":\"384Mi\"},\"requests\":{\"cpu\":\"100m\",\"memory\":\"128Mi\"}},\"securityContext\":{\"allowPrivilegeEscalation\":false,\"capabilities\":{\"drop\":[\"ALL\"]}}}],\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"terminationGracePeriodSeconds\":30,\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app\":\"monitoring-app\"}},\"matchLabelKeys\":[\"pod-template-hash\"],\"maxSkew\":1,\"minDomains\":2,\"nodeAffinityPolicy\":\"Honor\",\"nodeTaintsPolicy\":\"Honor\",\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"DoNotSchedule\"}]}}}}\n  creationTimestamp: \"2026-09-22T05:32:13Z\"\n  generation: 8\n  labels:\n    app: monitoring-app\n  name: monitoring-app\n  namespace: application\n  resourceVersion: \"96011\"\n  uid: 7d65dccf-c119-49b5-a6b3-b8089cb58146\nspec:\n  progressDeadlineSeconds: 600\n  replicas: 2\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: monitoring-app\n  strategy:\n    rollingUpdate:\n      maxSurge: 1\n      maxUnavailable: 0\n    type: RollingUpdate\n  template:\n    metadata:\n      annotations:\n        kubectl.kubernetes.io/restartedAt: \"2026-09-22T17:16:28+09:00\"\n      labels:\n        app: monitoring-app\n    spec:\n      containers:\n      - env:\n        - name: APP_VERSION\n          value: v3\n        image: docker.io/dltjddn0924/monitoring-app:v3\n        imagePullPolicy: IfNotPresent\n        lifecycle:\n          preStop:\n            exec:\n              command:\n              - /bin/sh\n              - -c\n              - sleep 5\n        livenessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /actuator/health/liveness\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 10\n          successThreshold: 1\n          timeoutSeconds: 2\n        name: monitoring-app\n        ports:\n        - containerPort: 8080\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /actuator/health/readiness\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 2\n        resources:\n          limits:\n            cpu: 500m\n            memory: 384Mi\n          requests:\n            cpu: 100m\n            memory: 128Mi\n        securityContext:\n          allowPrivilegeEscalation: false\n          capabilities:\n            drop:\n            - ALL\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext:\n        runAsGroup: 10001\n        runAsNonRoot: true\n        runAsUser: 10001\n        seccompProfile:\n          type: RuntimeDefault\n      terminationGracePeriodSeconds: 30\n      topologySpreadConstraints:\n      - labelSelector:\n          matchLabels:\n            app: monitoring-app\n        matchLabelKeys:\n        - pod-template-hash\n        maxSkew: 1\n        minDomains: 2\n        nodeAffinityPolicy: Honor\n        nodeTaintsPolicy: Honor\n        topologyKey: kubernetes.io/hostname\n        whenUnsatisfiable: DoNotSchedule\nstatus:\n  availableReplicas: 2\n  conditions:\n  - lastTransitionTime: \"2026-09-22T06:09:24Z\"\n    lastUpdateTime: \"2026-09-29T10:23:46Z\"\n    message: ReplicaSet \"monitoring-app-85bfc7fddb\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: \"True\"\n    type: Progressing\n  - lastTransitionTime: \"2026-11-23T06:31:10Z\"\n    lastUpdateTime: \"2026-11-23T06:31:10Z\"\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: \"True\"\n    type: Available\n  observedGeneration: 8\n  readyReplicas: 2\n  replicas: 2\n  terminatingReplicas: 0\n  updatedReplicas: 2",
+      "stderr": ""
+    },
+    "monitoring_pods": {
+      "command": [
+        "kubectl",
+        "get",
+        "pods",
+        "-n",
+        "monitoring",
+        "-o",
+        "wide"
+      ],
+      "exit_code": 0,
+      "stdout": "NAME                                  READY   STATUS    RESTARTS      AGE   IP            NODE          NOMINATED NODE   READINESS GATES\nalertmanager-6fd8d77f6b-k6b9d         1/1     Running   0             30m   10.244.0.12   k8s-master    <none>           <none>\nalloy-6f59dfb9c8-jkq5k                1/1     Running   1 (23h ago)   24h   10.244.2.19   k8s-worker2   <none>           <none>\ngrafana-795f5876c9-rc8fr              1/1     Running   1 (23h ago)   24h   10.244.2.18   k8s-worker2   <none>           <none>\nkube-state-metrics-5f6df6cfcf-5qqww   1/1     Running   1 (23h ago)   24h   10.244.0.10   k8s-master    <none>           <none>\nloki-c54d455d-dz2s6                   1/1     Running   1 (23h ago)   24h   10.244.2.17   k8s-worker2   <none>           <none>\nprometheus-d78768857-2fshb            1/1     Running   1 (23h ago)   24h   10.244.0.11   k8s-master    <none>           <none>",
+      "stderr": ""
+    },
+    "warning_events": {
+      "command": [
+        "kubectl",
+        "get",
+        "events",
+        "--all-namespaces",
+        "--field-selector",
+        "type=Warning",
+        "--sort-by=.metadata.creationTimestamp"
+      ],
+      "exit_code": 0,
+      "stdout": "NAMESPACE      LAST SEEN   TYPE      REASON                         OBJECT                                    MESSAGE\nkube-system    42d         Warning   Unhealthy                      pod/coredns-559f6c778d-nt6sl              Readiness probe failed: Get \"http://10.244.0.3:8181/ready\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\nmonitoring     41d         Warning   Unhealthy                      pod/kube-state-metrics-674d656bbd-ktkkw   Liveness probe failed: Get \"http://10.244.1.14:8080/livez\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\ndefault        24h         Warning   Rebooted                       node/k8s-master                           Node k8s-master has been rebooted, boot id: 88408e51-393b-44cd-bac3-da289341a522\nkube-system    24h         Warning   FailedCreatePodSandBox         pod/coredns-559f6c778d-vtkmf              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"f2459263594c463123dcc4491441a3be3a282e7f08d0a910421bcde3c2f47287\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system    24h         Warning   FailedCreatePodSandBox         pod/coredns-559f6c778d-nt6sl              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"47c7f34d815b49c31bc4267067ae1ac3ca700c43bc9225092114e2e31d7d4bc2\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system    24h         Warning   FailedCreatePodSandBox         pod/coredns-559f6c778d-vtkmf              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"580e081be8314b71161a31210f9373b68f7a942e43a36ab0a4fc928eda53aa6e\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system    24h         Warning   FailedCreatePodSandBox         pod/coredns-559f6c778d-nt6sl              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"e585cb6dcf308da98ff499869ea7fa6cd7670fe0b6706a31877225fc215abe63\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system    24h         Warning   Unhealthy                      pod/coredns-559f6c778d-vtkmf              Readiness probe failed: Get \"http://10.244.0.4:8181/ready\": dial tcp 10.244.0.4:8181: connect: connection refused\nkube-system    24h         Warning   Unhealthy                      pod/coredns-559f6c778d-nt6sl              Readiness probe failed: Get \"http://10.244.0.5:8181/ready\": dial tcp 10.244.0.5:8181: connect: connection refused\ndefault        24h         Warning   Rebooted                       node/k8s-worker1                          Node k8s-worker1 has been rebooted, boot id: a1052d95-ba5d-4da0-9a06-3e435bd5bd98\napplication    24h         Warning   FailedCreatePodSandBox         pod/monitoring-app-85bfc7fddb-cxnxq       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"24d6a92b342f6637a1f40d2886eb5dfab6a1da283fbf67d6c9ea97c45aad7a47\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     24h         Warning   FailedCreatePodSandBox         pod/alertmanager-54dcdcd9bc-7wgg6         Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"ebfccfcc8db09720e92b8b3140ce816d76f45cd622b217526dd44eba70b73443\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     24h         Warning   FailedCreatePodSandBox         pod/grafana-7f9dbb4fb4-9k8km              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"acac4ee89577c38eb3e77a60ccc94a37a1f063e89dd11e2063681bf1566e45b1\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     24h         Warning   FailedCreatePodSandBox         pod/kube-state-metrics-674d656bbd-ktkkw   Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"4774195b4693c623f2e59efa89cdf45ba69661aafa72270e3028be7b06747db1\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\napplication    24h         Warning   FailedCreatePodSandBox         pod/monitoring-app-85bfc7fddb-cxnxq       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"8e77241519dface799a0ed261b41724a18bc2981415863aa6aaef99e1f232d0f\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     24h         Warning   FailedCreatePodSandBox         pod/kube-state-metrics-674d656bbd-ktkkw   Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"922853b81a5b970f5a4bbdca1b971308a3d3c4834c919492d7b1607061ca64b4\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\napplication    24h         Warning   Unhealthy                      pod/monitoring-app-85bfc7fddb-cxnxq       Readiness probe failed: Get \"http://10.244.1.17:8080/actuator/health/readiness\": dial tcp 10.244.1.17:8080: connect: connection refused\nkube-flannel   24h         Warning   NodeNotReady                   pod/kube-flannel-ds-gftxf                 Node is not ready\nkube-system    24h         Warning   NodeNotReady                   pod/kube-proxy-p77mz                      Node is not ready\napplication    24h         Warning   NodeNotReady                   pod/monitoring-app-85bfc7fddb-6fxbd       Node is not ready\nmonitoring     24h         Warning   NodeNotReady                   pod/prometheus-648c9f56bb-krn7n           Node is not ready\ndefault        24h         Warning   Rebooted                       node/k8s-worker2                          Node k8s-worker2 has been rebooted, boot id: f54f945c-3401-42a6-a561-0e65474bfd1e\napplication    24h         Warning   FailedCreatePodSandBox         pod/monitoring-app-85bfc7fddb-6fxbd       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"0d50490da8409a34cf5009b4f681444b2f874ad0441946f5350c789b77aa4835\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     24h         Warning   FailedCreatePodSandBox         pod/prometheus-648c9f56bb-krn7n           Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"fddf0ad0b232b5217cfff15b9c1a6609d8d91ee37718239d64a51b6cd8b9c623\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     24h         Warning   FailedCreatePodSandBox         pod/prometheus-648c9f56bb-krn7n           Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"40ab1959820794b5907733c9d4ee4d6a7b214b2e56d525e2663cecf88c12e9d0\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\napplication    24h         Warning   FailedCreatePodSandBox         pod/monitoring-app-85bfc7fddb-6fxbd       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"56741545b1e976c256df92210d61b4161f35ab13ce2605bab13c636eb2996e11\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     24h         Warning   FailedCreatePodSandBox         pod/prometheus-648c9f56bb-krn7n           Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"5748308d89ad20ade08a80786060fb46f796368c7a16c5048df97eae8d992e81\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\napplication    24h         Warning   Unhealthy                      pod/monitoring-app-85bfc7fddb-6fxbd       Readiness probe failed: Get \"http://10.244.2.11:8080/actuator/health/readiness\": dial tcp 10.244.2.11:8080: connect: connection refused\napplication    24h         Warning   Unhealthy                      pod/monitoring-app-85bfc7fddb-cxnxq       Readiness probe failed: Get \"http://10.244.1.17:8080/actuator/health/readiness\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\napplication    24h         Warning   Unhealthy                      pod/monitoring-app-85bfc7fddb-cxnxq       Liveness probe failed: Get \"http://10.244.1.17:8080/actuator/health/liveness\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\nkube-system    24h         Warning   Unhealthy                      pod/coredns-559f6c778d-vtkmf              Readiness probe failed: Get \"http://10.244.0.4:8181/ready\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\napplication    24h         Warning   Unhealthy                      pod/monitoring-app-85bfc7fddb-6fxbd       Readiness probe failed: Get \"http://10.244.2.11:8080/actuator/health/readiness\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\napplication    24h         Warning   Unhealthy                      pod/monitoring-app-85bfc7fddb-6fxbd       Liveness probe failed: Get \"http://10.244.2.11:8080/actuator/health/liveness\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\nmonitoring     24h         Warning   Failed                         pod/alloy-66dc4d6f7f-dvd9r                Error: container has runAsNonRoot and image will run as root (pod: \"alloy-66dc4d6f7f-dvd9r_monitoring(e6d20199-6069-4bd3-8dfc-a3ac6a21eb35)\", container: alloy)\nmonitoring     24h         Warning   Unhealthy                      pod/loki-c54d455d-dz2s6                   Readiness probe failed: HTTP probe failed with statuscode: 503\nmonitoring     24h         Warning   Unhealthy                      pod/grafana-795f5876c9-rc8fr              Readiness probe failed: Get \"http://10.244.2.16:3000/api/health\": dial tcp 10.244.2.16:3000: connect: connection refused\nmonitoring     24h         Warning   Unhealthy                      pod/kube-state-metrics-5f6df6cfcf-5qqww   Liveness probe failed: Get \"http://10.244.0.6:8080/livez\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\nkube-system    24h         Warning   Unhealthy                      pod/coredns-559f6c778d-nt6sl              Readiness probe failed: Get \"http://10.244.0.5:8181/ready\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\nmonitoring     24h         Warning   Unhealthy                      pod/prometheus-d78768857-2fshb            Readiness probe failed: Get \"http://10.244.0.7:9090/-/ready\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\nmonitoring     23h         Warning   FailedCreatePodSandBox         pod/alertmanager-54dcdcd9bc-7wgg6         Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"d77768492de3d9f4fd8e757280acd1561b2007c38d0444c9551826856caa692d\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\napplication    23h         Warning   FailedCreatePodSandBox         pod/monitoring-app-85bfc7fddb-cxnxq       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"755edd295e46a5b21008558e496b40376a3cade54e69d06c485b71a53157ad14\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\ndefault        23h         Warning   Rebooted                       node/k8s-worker1                          Node k8s-worker1 has been rebooted, boot id: 0fa88c16-4c7f-47ee-975f-7416a81a189b\napplication    23h         Warning   FailedCreatePodSandBox         pod/monitoring-app-85bfc7fddb-cxnxq       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"d053e5731a4c7a070544b36c12d13aa45f75d26bd4e15b34689b2abcd07aeabc\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     23h         Warning   FailedCreatePodSandBox         pod/alloy-6f59dfb9c8-jkq5k                Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"37068b657c9291041b0c4f16934b6ae132d1574e0abed390e1c9683fd8fbf6be\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     23h         Warning   FailedCreatePodSandBox         pod/alloy-6f59dfb9c8-jkq5k                Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"e802c4d6a82c2511bf2b90150f5001f3a0ba4b5ed849f71ff55b79ba5d867c8a\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\napplication    23h         Warning   FailedCreatePodSandBox         pod/monitoring-app-85bfc7fddb-6fxbd       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"48de7edde804693574aa338fea53a8b5c7858d09fa7cd504dbb63bc3194c5e0d\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     23h         Warning   FailedCreatePodSandBox         pod/alloy-6f59dfb9c8-jkq5k                Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"9bf0d1db10d9c6ce9d82c00b694a8775652ce2901a278d855b7b066e740c0a3a\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     23h         Warning   FailedCreatePodSandBox         pod/loki-c54d455d-dz2s6                   Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"c1f78b194c9d04b9b5b14d80f9d3d2a1b690117d2683be30ba75efe3aeb1c9f9\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     23h         Warning   FailedCreatePodSandBox         pod/grafana-795f5876c9-rc8fr              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"8c494863ecc211cc6d20784798e7a38f1ccbb9bc1e9a7f98d9becc2c9d597b07\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     23h         Warning   FailedCreatePodSandBox         pod/grafana-795f5876c9-rc8fr              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"65909fec82da0fd1268eced904cc46d7e1dbe07bb38e457341ef423c4b27e893\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     23h         Warning   FailedCreatePodSandBox         pod/loki-c54d455d-dz2s6                   Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"11d00c7612cada8d33ca20a47fd4d92e6fe65ff10e60b2dfec785d47c1939a5b\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\ndefault        23h         Warning   Rebooted                       node/k8s-worker2                          Node k8s-worker2 has been rebooted, boot id: dde003bd-5578-4dc9-b7ed-d59856b1f2d3\napplication    23h         Warning   FailedCreatePodSandBox         pod/monitoring-app-85bfc7fddb-6fxbd       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"11fa000d22e1050da460e1c213c2486c8980549576f2d932b519a52c0f0e2770\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     23h         Warning   FailedCreatePodSandBox         pod/kube-state-metrics-5f6df6cfcf-5qqww   Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"6004c7f0285b6306ac18211ba7f6f06d49c42bac76d1bec4c915bc899789b6b7\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     23h         Warning   FailedCreatePodSandBox         pod/prometheus-d78768857-2fshb            Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"e7d22b43fcbf7f4ae083718bc0f1aff60ba7261854b77a2d86683b673c04a295\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\ndefault        23h         Warning   Rebooted                       node/k8s-master                           Node k8s-master has been rebooted, boot id: ac631f4c-bcb3-45c1-8a1b-8bd6956acbf9\nmonitoring     23h         Warning   FailedCreatePodSandBox         pod/kube-state-metrics-5f6df6cfcf-5qqww   Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"ba104e530d6bfb248bfaaba3feadc6cc93278e45b3e5838bdff800ec986786a4\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     23h         Warning   FailedCreatePodSandBox         pod/prometheus-d78768857-2fshb            Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"648451ef27525fd7cb2b20c5357f5e0f93fd99aac8ec013e6e75b2dff0cb90e7\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system    23h         Warning   FailedCreatePodSandBox         pod/coredns-559f6c778d-nt6sl              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"e84cdb80574f35a8905142613b9bbc045dc40bbb351f9933eaf634bed14386e6\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring     23h         Warning   FailedCreatePodSandBox         pod/prometheus-d78768857-2fshb            Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"b129a72f7e460d1915500d7206e0f74522af5327511702df9dabe22b364339e4\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system    23h         Warning   FailedCreatePodSandBox         pod/coredns-559f6c778d-vtkmf              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"8efff487ac70e071e285307b7147b27f8a155845388a498ffa3931173684bd24\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system    23h         Warning   Unhealthy                      pod/coredns-559f6c778d-nt6sl              Readiness probe failed: Get \"http://10.244.0.8:8181/ready\": dial tcp 10.244.0.8:8181: connect: connection refused\nkube-system    23h         Warning   Unhealthy                      pod/coredns-559f6c778d-vtkmf              Readiness probe failed: Get \"http://10.244.0.9:8181/ready\": dial tcp 10.244.0.9:8181: connect: connection refused\napplication    23h         Warning   Unhealthy                      pod/monitoring-app-85bfc7fddb-cxnxq       Readiness probe failed: Get \"http://10.244.1.21:8080/actuator/health/readiness\": dial tcp 10.244.1.21:8080: connect: connection refused\nmonitoring     23h         Warning   Unhealthy                      pod/loki-c54d455d-dz2s6                   Readiness probe failed: HTTP probe failed with statuscode: 503\napplication    23h         Warning   Unhealthy                      pod/monitoring-app-85bfc7fddb-6fxbd       Readiness probe failed: Get \"http://10.244.2.20:8080/actuator/health/readiness\": dial tcp 10.244.2.20:8080: connect: connection refused\nmonitoring     30m         Warning   FailedDelete                   replicaset/alertmanager-54dcdcd9bc        Error deleting: Unauthorized\nmonitoring     30m         Warning   FailedToUpdateEndpoint         endpoints/alertmanager                    Failed to update endpoint monitoring/alertmanager: Unauthorized\nmonitoring     30m         Warning   FailedToUpdateEndpointSlices   service/alertmanager                      Error updating Endpoint Slices for Service monitoring/alertmanager: failed to update alertmanager-6r2f8 EndpointSlice for Service monitoring/alertmanager: Unauthorized",
+      "stderr": ""
+    }
+  },
+  "prometheus": {
+    "targets_up": {
+      "ok": true,
+      "status": 200,
+      "data": {
+        "status": "success",
+        "data": {
+          "resultType": "vector",
+          "result": [
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-master",
+                "job": "kubernetes-resource",
+                "node": "k8s-master"
+              },
+              "value": [
+                1795501437.379,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-master",
+                "job": "kubernetes-cadvisor",
+                "node": "k8s-master"
+              },
+              "value": [
+                1795501437.379,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker2",
+                "job": "kubernetes-kubelet",
+                "node": "k8s-worker2"
+              },
+              "value": [
+                1795501437.379,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-master",
+                "job": "kubernetes-kubelet",
+                "node": "k8s-master"
+              },
+              "value": [
+                1795501437.379,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker1",
+                "job": "kubernetes-cadvisor",
+                "node": "k8s-worker1"
+              },
+              "value": [
+                1795501437.379,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "localhost:9090",
+                "job": "prometheus"
+              },
+              "value": [
+                1795501437.379,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker1",
+                "job": "kubernetes-kubelet",
+                "node": "k8s-worker1"
+              },
+              "value": [
+                1795501437.379,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics"
+              },
+              "value": [
+                1795501437.379,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker2",
+                "job": "kubernetes-resource",
+                "node": "k8s-worker2"
+              },
+              "value": [
+                1795501437.379,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "10.244.2.20:8080",
+                "job": "monitoring-app",
+                "namespace": "application",
+                "node": "k8s-worker2",
+                "pod": "monitoring-app-85bfc7fddb-6fxbd"
+              },
+              "value": [
+                1795501437.379,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "10.244.1.21:8080",
+                "job": "monitoring-app",
+                "namespace": "application",
+                "node": "k8s-worker1",
+                "pod": "monitoring-app-85bfc7fddb-cxnxq"
+              },
+              "value": [
+                1795501437.379,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "kubernetes.default.svc:443",
+                "job": "kubernetes-apiserver"
+              },
+              "value": [
+                1795501437.379,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker1",
+                "job": "kubernetes-resource",
+                "node": "k8s-worker1"
+              },
+              "value": [
+                1795501437.379,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker2",
+                "job": "kubernetes-cadvisor",
+                "node": "k8s-worker2"
+              },
+              "value": [
+                1795501437.379,
+                "1"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "node_ready": {
+      "ok": true,
+      "status": 200,
+      "data": {
+        "status": "success",
+        "data": {
+          "resultType": "vector",
+          "result": [
+            {
+              "metric": {
+                "__name__": "kube_node_status_condition",
+                "condition": "Ready",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "node": "k8s-master",
+                "status": "true"
+              },
+              "value": [
+                1795501437.381,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "kube_node_status_condition",
+                "condition": "Ready",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "node": "k8s-worker1",
+                "status": "true"
+              },
+              "value": [
+                1795501437.381,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "kube_node_status_condition",
+                "condition": "Ready",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "node": "k8s-worker2",
+                "status": "true"
+              },
+              "value": [
+                1795501437.381,
+                "1"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "available_replicas": {
+      "ok": true,
+      "status": 200,
+      "data": {
+        "status": "success",
+        "data": {
+          "resultType": "vector",
+          "result": [
+            {
+              "metric": {
+                "__name__": "kube_deployment_status_replicas_available",
+                "deployment": "monitoring-app",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "namespace": "application"
+              },
+              "value": [
+                1795501437.382,
+                "2"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "pod_restarts": {
+      "ok": true,
+      "status": 200,
+      "data": {
+        "status": "success",
+        "data": {
+          "resultType": "vector",
+          "result": [
+            {
+              "metric": {
+                "__name__": "kube_pod_container_status_restarts_total",
+                "container": "monitoring-app",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "namespace": "application",
+                "pod": "monitoring-app-85bfc7fddb-6fxbd",
+                "uid": "24b5ce50-d281-4cdc-a606-accc68867b63"
+              },
+              "value": [
+                1795501437.383,
+                "2"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "kube_pod_container_status_restarts_total",
+                "container": "monitoring-app",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "namespace": "application",
+                "pod": "monitoring-app-85bfc7fddb-cxnxq",
+                "uid": "5429c429-04eb-45ef-bb00-f1f86f8f2127"
+              },
+              "value": [
+                1795501437.383,
+                "2"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "active_prometheus_alerts": {
+      "ok": true,
+      "status": 200,
+      "data": {
+        "status": "success",
+        "data": {
+          "alerts": []
+        }
+      }
+    }
+  },
+  "alertmanager": {
+    "ok": true,
+    "status": 200,
+    "data": []
+  },
+  "service_probe": {
+    "ok": true,
+    "status": 200,
+    "data": {
+      "hostname": "monitoring-app-85bfc7fddb-6fxbd",
+      "message": "normal response",
+      "version": "v3"
+    }
+  },
+  "loki": {
+    "ok": true,
+    "status": 200,
+    "data": {
+      "status": "success",
+      "data": {
+        "resultType": "streams",
+        "result": [
+          {
+            "stream": {
+              "app": "monitoring-app",
+              "cluster": "infra-ops-lab",
+              "container": "monitoring-app",
+              "detected_level": "warn",
+              "instance": "application/monitoring-app-85bfc7fddb-6fxbd:monitoring-app",
+              "job": "application/monitoring-app",
+              "namespace": "application",
+              "node": "k8s-worker2",
+              "pod": "monitoring-app-85bfc7fddb-6fxbd",
+              "service_name": "monitoring-app",
+              "source": "pod"
+            },
+            "values": [
+              [
+                "1795500955745292571",
+                "2026-11-24T06:15:55.744Z  WARN 1 --- [monitoring-app] [nio-8080-exec-8] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500953639016991",
+                "2026-11-24T06:15:53.638Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500951527351976",
+                "2026-11-24T06:15:51.527Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500945192321190",
+                "2026-11-24T06:15:45.191Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500943080555222",
+                "2026-11-24T06:15:43.080Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500936750623768",
+                "2026-11-24T06:15:36.750Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500932533348980",
+                "2026-11-24T06:15:32.532Z  WARN 1 --- [monitoring-app] [nio-8080-exec-8] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500930425261167",
+                "2026-11-24T06:15:30.424Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500926202801501",
+                "2026-11-24T06:15:26.202Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500919748833932",
+                "2026-11-24T06:15:19.747Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500917636992530",
+                "2026-11-24T06:15:17.636Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500913420525098",
+                "2026-11-24T06:15:13.420Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500911313659631",
+                "2026-11-24T06:15:11.313Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500909207981366",
+                "2026-11-24T06:15:09.207Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500907100856355",
+                "2026-11-24T06:15:07.099Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500904993958561",
+                "2026-11-24T06:15:04.993Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500900774720375",
+                "2026-11-24T06:15:00.774Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500898663902315",
+                "2026-11-24T06:14:58.663Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500896551593176",
+                "2026-11-24T06:14:56.551Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500894445892219",
+                "2026-11-24T06:14:54.445Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500892339205238",
+                "2026-11-24T06:14:52.338Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500883895114077",
+                "2026-11-24T06:14:43.894Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500879675555602",
+                "2026-11-24T06:14:39.674Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500875451035460",
+                "2026-11-24T06:14:35.450Z  WARN 1 --- [monitoring-app] [nio-8080-exec-8] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500871234935726",
+                "2026-11-24T06:14:31.233Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500869125912337",
+                "2026-11-24T06:14:29.125Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500862795446677",
+                "2026-11-24T06:14:22.795Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500860686696557",
+                "2026-11-24T06:14:20.685Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500858562377017",
+                "2026-11-24T06:14:18.561Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500854329499415",
+                "2026-11-24T06:14:14.328Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500852219782655",
+                "2026-11-24T06:14:12.219Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500848002425244",
+                "2026-11-24T06:14:08.001Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500843782815534",
+                "2026-11-24T06:14:03.782Z  WARN 1 --- [monitoring-app] [nio-8080-exec-8] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500839562605862",
+                "2026-11-24T06:13:59.561Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500837452070645",
+                "2026-11-24T06:13:57.451Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500835342759547",
+                "2026-11-24T06:13:55.342Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500831126043079",
+                "2026-11-24T06:13:51.125Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500826911201218",
+                "2026-11-24T06:13:46.910Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500822693330122",
+                "2026-11-24T06:13:42.692Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500820586128438",
+                "2026-11-24T06:13:40.585Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500816373011741",
+                "2026-11-24T06:13:36.372Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500807937186880",
+                "2026-11-24T06:13:27.936Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500805827901707",
+                "2026-11-24T06:13:25.827Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500803720821305",
+                "2026-11-24T06:13:23.720Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500797396322410",
+                "2026-11-24T06:13:17.394Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500795286906335",
+                "2026-11-24T06:13:15.286Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500793180004749",
+                "2026-11-24T06:13:13.179Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500791071642210",
+                "2026-11-24T06:13:11.071Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500788965013014",
+                "2026-11-24T06:13:08.962Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500786853587484",
+                "2026-11-24T06:13:06.853Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500782637312530",
+                "2026-11-24T06:13:02.635Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500778417461037",
+                "2026-11-24T06:12:58.416Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500774195657716",
+                "2026-11-24T06:12:54.195Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500763647912754",
+                "2026-11-24T06:12:43.647Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500761536337228",
+                "2026-11-24T06:12:41.535Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500753081075300",
+                "2026-11-24T06:12:33.080Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500750974620352",
+                "2026-11-24T06:12:30.973Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500748865585797",
+                "2026-11-24T06:12:28.865Z  WARN 1 --- [monitoring-app] [nio-8080-exec-8] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ]
+            ]
+          },
+          {
+            "stream": {
+              "app": "monitoring-app",
+              "cluster": "infra-ops-lab",
+              "container": "monitoring-app",
+              "detected_level": "warn",
+              "instance": "application/monitoring-app-85bfc7fddb-cxnxq:monitoring-app",
+              "job": "application/monitoring-app",
+              "namespace": "application",
+              "node": "k8s-worker1",
+              "pod": "monitoring-app-85bfc7fddb-cxnxq",
+              "service_name": "monitoring-app",
+              "source": "pod"
+            },
+            "values": [
+              [
+                "1795500949422832056",
+                "2026-11-24T06:15:49.422Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500947311031620",
+                "2026-11-24T06:15:47.310Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500940980234883",
+                "2026-11-24T06:15:40.979Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500938870621564",
+                "2026-11-24T06:15:38.869Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500934651021174",
+                "2026-11-24T06:15:34.650Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500928322643139",
+                "2026-11-24T06:15:28.322Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500924099604302",
+                "2026-11-24T06:15:24.096Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500921866004321",
+                "2026-11-24T06:15:21.865Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500915536251458",
+                "2026-11-24T06:15:15.535Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500902890384031",
+                "2026-11-24T06:15:02.889Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500890234840206",
+                "2026-11-24T06:14:50.234Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500888126443794",
+                "2026-11-24T06:14:48.124Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500886013929552",
+                "2026-11-24T06:14:46.013Z  WARN 1 --- [monitoring-app] [nio-8080-exec-8] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500881791466884",
+                "2026-11-24T06:14:41.790Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500877570401962",
+                "2026-11-24T06:14:37.569Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500873346947371",
+                "2026-11-24T06:14:33.346Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500867023467928",
+                "2026-11-24T06:14:27.023Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500864912101963",
+                "2026-11-24T06:14:24.911Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500856452907381",
+                "2026-11-24T06:14:16.451Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500850119222605",
+                "2026-11-24T06:14:10.118Z  WARN 1 --- [monitoring-app] [nio-8080-exec-8] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500845902895275",
+                "2026-11-24T06:14:05.902Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500841680238026",
+                "2026-11-24T06:14:01.679Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500833242297846",
+                "2026-11-24T06:13:53.241Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500829024791124",
+                "2026-11-24T06:13:49.024Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500824808104372",
+                "2026-11-24T06:13:44.807Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500818488190153",
+                "2026-11-24T06:13:38.487Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500814272480744",
+                "2026-11-24T06:13:34.272Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500812162855623",
+                "2026-11-24T06:13:32.161Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500810052008769",
+                "2026-11-24T06:13:30.051Z  WARN 1 --- [monitoring-app] [nio-8080-exec-1] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500801621887616",
+                "2026-11-24T06:13:21.621Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500799513804088",
+                "2026-11-24T06:13:19.512Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500784749922565",
+                "2026-11-24T06:13:04.749Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500780537256976",
+                "2026-11-24T06:13:00.536Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500776312840461",
+                "2026-11-24T06:12:56.310Z  WARN 1 --- [monitoring-app] [nio-8080-exec-6] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500772096262072",
+                "2026-11-24T06:12:52.095Z  WARN 1 --- [monitoring-app] [nio-8080-exec-7] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500769984640038",
+                "2026-11-24T06:12:49.984Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500767874887312",
+                "2026-11-24T06:12:47.874Z  WARN 1 --- [monitoring-app] [nio-8080-exec-9] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500765767253347",
+                "2026-11-24T06:12:45.766Z  WARN 1 --- [monitoring-app] [nio-8080-exec-5] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500759431485975",
+                "2026-11-24T06:12:39.430Z  WARN 1 --- [monitoring-app] [io-8080-exec-10] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500757315912634",
+                "2026-11-24T06:12:37.315Z  WARN 1 --- [monitoring-app] [nio-8080-exec-4] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500755205886500",
+                "2026-11-24T06:12:35.205Z  WARN 1 --- [monitoring-app] [nio-8080-exec-3] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ],
+              [
+                "1795500746763463710",
+                "2026-11-24T06:12:26.763Z  WARN 1 --- [monitoring-app] [nio-8080-exec-2] com.infraops.monitoring.ApiController    : Artificial latency requested: 2000 ms\n"
+              ]
+            ]
+          }
+        ],
+        "stats": {
+          "summary": {
+            "bytesProcessedPerSecond": 2461772,
+            "linesProcessedPerSecond": 15290,
+            "totalBytesProcessed": 30590,
+            "totalLinesProcessed": 190,
+            "execTime": 0.012426,
+            "queueTime": 0.000627,
+            "subqueries": 0,
+            "totalEntriesReturned": 100,
+            "splits": 1,
+            "shards": 1,
+            "totalPostFilterLines": 190,
+            "totalStructuredMetadataBytesProcessed": 1520
+          },
+          "querier": {
+            "store": {
+              "totalChunksRef": 0,
+              "totalChunksDownloaded": 0,
+              "chunksDownloadTime": 0,
+              "queryReferencedStructuredMetadata": false,
+              "queryUsedV2Engine": false,
+              "chunk": {
+                "headChunkBytes": 0,
+                "headChunkLines": 0,
+                "decompressedBytes": 0,
+                "decompressedLines": 0,
+                "compressedBytes": 0,
+                "totalDuplicates": 0,
+                "postFilterLines": 0,
+                "headChunkStructuredMetadataBytes": 0,
+                "decompressedStructuredMetadataBytes": 0
+              },
+              "chunkRefsFetchTime": 0,
+              "congestionControlLatency": 0,
+              "pipelineWrapperFilteredLines": 0,
+              "dataobj": {
+                "prePredicateDecompressedRows": 0,
+                "prePredicateDecompressedBytes": 0,
+                "prePredicateDecompressedStructuredMetadataBytes": 0,
+                "postPredicateRows": 0,
+                "postPredicateDecompressedBytes": 0,
+                "postPredicateStructuredMetadataBytes": 0,
+                "postFilterRows": 0,
+                "pagesScanned": 0,
+                "pagesDownloaded": 0,
+                "pagesDownloadedBytes": 0,
+                "pageBatches": 0,
+                "totalRowsAvailable": 0,
+                "totalPageDownloadTime": 0
+              }
+            },
+            "querierExecTime": 0.009494
+          },
+          "ingester": {
+            "totalReached": 1,
+            "totalChunksMatched": 2,
+            "totalBatches": 1,
+            "totalLinesSent": 100,
+            "store": {
+              "totalChunksRef": 0,
+              "totalChunksDownloaded": 0,
+              "chunksDownloadTime": 0,
+              "queryReferencedStructuredMetadata": false,
+              "queryUsedV2Engine": false,
+              "chunk": {
+                "headChunkBytes": 30590,
+                "headChunkLines": 190,
+                "decompressedBytes": 0,
+                "decompressedLines": 0,
+                "compressedBytes": 0,
+                "totalDuplicates": 0,
+                "postFilterLines": 190,
+                "headChunkStructuredMetadataBytes": 1520,
+                "decompressedStructuredMetadataBytes": 0
+              },
+              "chunkRefsFetchTime": 361718,
+              "congestionControlLatency": 0,
+              "pipelineWrapperFilteredLines": 0,
+              "dataobj": {
+                "prePredicateDecompressedRows": 0,
+                "prePredicateDecompressedBytes": 0,
+                "prePredicateDecompressedStructuredMetadataBytes": 0,
+                "postPredicateRows": 0,
+                "postPredicateDecompressedBytes": 0,
+                "postPredicateStructuredMetadataBytes": 0,
+                "postFilterRows": 0,
+                "pagesScanned": 0,
+                "pagesDownloaded": 0,
+                "pagesDownloadedBytes": 0,
+                "pageBatches": 0,
+                "totalRowsAvailable": 0,
+                "totalPageDownloadTime": 0
+              }
+            },
+            "recvWaitTime": 0.002621
+          },
+          "cache": {
+            "chunk": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "index": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "result": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "statsResult": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "volumeResult": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "seriesResult": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "labelResult": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "instantMetricResult": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            }
+          },
+          "index": {
+            "totalChunks": 0,
+            "postFilterChunks": 0,
+            "shardsDuration": 0,
+            "usedBloomFilters": false,
+            "totalStreams": 0,
+            "chunkRefsLookupTime": 0,
+            "bloomFilterTime": 0
+          }
+        }
+      }
+    }
+  }
+}
