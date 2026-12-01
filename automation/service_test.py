@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener
 
 
 @dataclass(frozen=True)
@@ -61,6 +61,10 @@ def parse_args() -> argparse.Namespace:
         help="optional CSV path for per-request evidence",
     )
     parser.add_argument(
+        "--host-header",
+        help="optional HTTP Host header for Ingress routing",
+    )
+    parser.add_argument(
         "--progress-every",
         type=positive_int,
         default=1,
@@ -104,7 +108,12 @@ def parse_json_fields(body: bytes) -> tuple[str, str]:
     return str(hostname), str(version)
 
 
-def send_request(url: str, timeout: float, request_number: int) -> RequestResult:
+def send_request(
+    url: str,
+    timeout: float,
+    request_number: int,
+    host_header: str | None = None,
+) -> RequestResult:
     timestamp = datetime.now().astimezone().isoformat(timespec="milliseconds")
     started_at = time.perf_counter()
     status: int | None = None
@@ -113,8 +122,13 @@ def send_request(url: str, timeout: float, request_number: int) -> RequestResult
     error = ""
 
     try:
-        request = Request(url, headers={"User-Agent": "infra-ops-service-test/1.0"})
-        with urlopen(request, timeout=timeout) as response:
+        headers = {"User-Agent": "infra-ops-service-test/1.0"}
+        if host_header:
+            headers["Host"] = host_header
+        request = Request(url, headers=headers)
+        # Lab addresses must be tested directly instead of through an OS proxy.
+        opener = build_opener(ProxyHandler({}))
+        with opener.open(request, timeout=timeout) as response:
             status = response.status
             hostname, version = parse_json_fields(response.read())
     except HTTPError as exc:
@@ -206,13 +220,20 @@ def main() -> int:
     results: list[RequestResult] = []
 
     print(f"Target URL: {args.url}")
+    if args.host_header:
+        print(f"Host Header: {args.host_header}")
     print(f"Requests:   {args.requests}")
     print(f"Interval:   {args.interval}s")
     print(f"Timeout:    {args.timeout}s\n")
 
     try:
         for request_number in range(1, args.requests + 1):
-            result = send_request(args.url, args.timeout, request_number)
+            result = send_request(
+                args.url,
+                args.timeout,
+                request_number,
+                args.host_header,
+            )
             results.append(result)
             should_print = (
                 not result.success

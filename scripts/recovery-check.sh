@@ -3,7 +3,8 @@ set -u
 
 # 복구는 한 계층만 보고 선언하지 않는다. VM/노드/복제본/HTTP/경보를 함께 확인한다.
 MASTER_IP="${MASTER_IP:-192.168.64.8}"
-APP_URL="${APP_URL:-http://${MASTER_IP}:30080/api/test}"
+APP_URL="${APP_URL:-http://${MASTER_IP}:30081/api/test}"
+APP_HOST="${APP_HOST:-app.infra-ops.local}"
 PROMETHEUS_URL="${PROMETHEUS_URL:-http://${MASTER_IP}:30090}"
 ALERTMANAGER_URL="${ALERTMANAGER_URL:-http://${MASTER_IP}:30093}"
 failures=0
@@ -25,7 +26,8 @@ check_command "세 Kubernetes Node가 Ready" bash -c \
 check_command "애플리케이션 가용 복제본 2/2" bash -c \
   '[[ "$(kubectl get deployment monitoring-app -n application -o jsonpath="{.status.availableReplicas}/{.spec.replicas}" 2>/dev/null)" == "2/2" ]]'
 
-check_command "애플리케이션 HTTP 2xx" curl --fail --silent --show-error --max-time 5 "$APP_URL"
+check_command "Ingress를 통한 애플리케이션 HTTP 2xx" \
+  curl --fail --silent --show-error --max-time 5 -H "Host: ${APP_HOST}" "$APP_URL"
 check_command "Prometheus Ready" curl --fail --silent --show-error --max-time 5 "${PROMETHEUS_URL}/-/ready"
 check_command "Alertmanager Ready" curl --fail --silent --show-error --max-time 5 "${ALERTMANAGER_URL}/-/ready"
 

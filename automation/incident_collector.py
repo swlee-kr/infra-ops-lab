@@ -5,13 +5,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener
 
 
 def parse_args() -> argparse.Namespace:
@@ -24,38 +25,77 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--alertmanager-url", default="http://192.168.64.8:30093")
     parser.add_argument("--service-url", default="http://192.168.64.8:30080/api/test")
     parser.add_argument("--loki-url", default="", help="optional Loki base URL")
+    parser.add_argument(
+        "--kubectl-ssh",
+        default="",
+        metavar="USER@HOST",
+        help="run kubectl read-only commands through this SSH target",
+    )
+    parser.add_argument(
+        "--ssh-key",
+        type=Path,
+        help="optional SSH private key used with --kubectl-ssh",
+    )
+    parser.add_argument(
+        "--service-host-header",
+        default="",
+        help="optional HTTP Host header for an Ingress service probe",
+    )
     parser.add_argument("--output", type=Path)
     return parser.parse_args()
 
 
-def run_command(command: list[str]) -> dict[str, Any]:
+def run_command(
+    command: list[str],
+    ssh_target: str = "",
+    ssh_key: Path | None = None,
+) -> dict[str, Any]:
+    executed_command = command
+    if ssh_target:
+        executed_command = ["ssh"]
+        if ssh_key:
+            executed_command.extend(["-i", str(ssh_key)])
+        executed_command.extend(
+            [
+                "-o",
+                "BatchMode=yes",
+                "-o",
+                "ConnectTimeout=5",
+                ssh_target,
+                shlex.join(command),
+            ]
+        )
     try:
         result = subprocess.run(
-            command,
+            executed_command,
             check=False,
             capture_output=True,
             text=True,
             timeout=15,
         )
         return {
-            "command": command,
+            "command": executed_command,
             "exit_code": result.returncode,
             "stdout": result.stdout.strip(),
             "stderr": result.stderr.strip(),
         }
     except (OSError, subprocess.TimeoutExpired) as exc:
         return {
-            "command": command,
+            "command": executed_command,
             "exit_code": None,
             "stdout": "",
             "stderr": f"{type(exc).__name__}: {exc}",
         }
 
 
-def request_json(url: str) -> dict[str, Any]:
-    request = Request(url, headers={"User-Agent": "infra-ops-incident-collector/1.0"})
+def request_json(url: str, host_header: str = "") -> dict[str, Any]:
+    headers = {"User-Agent": "infra-ops-incident-collector/1.0"}
+    if host_header:
+        headers["Host"] = host_header
+    request = Request(url, headers=headers)
     try:
-        with urlopen(request, timeout=8) as response:
+        opener = build_opener(ProxyHandler({}))
+        with opener.open(request, timeout=8) as response:
             body = response.read().decode("utf-8")
             return {"ok": True, "status": response.status, "data": json.loads(body)}
     except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
@@ -69,15 +109,25 @@ def prometheus_query(base_url: str, query: str) -> dict[str, Any]:
 def collect(args: argparse.Namespace) -> dict[str, Any]:
     timestamp = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
     commands = {
-        "nodes": run_command(["kubectl", "get", "nodes", "-o", "wide"]),
+        "nodes": run_command(
+            ["kubectl", "get", "nodes", "-o", "wide"],
+            args.kubectl_ssh,
+            args.ssh_key,
+        ),
         "application_pods": run_command(
-            ["kubectl", "get", "pods", "-n", "application", "-o", "wide"]
+            ["kubectl", "get", "pods", "-n", "application", "-o", "wide"],
+            args.kubectl_ssh,
+            args.ssh_key,
         ),
         "application_deployment": run_command(
-            ["kubectl", "get", "deployment", "monitoring-app", "-n", "application", "-o", "yaml"]
+            ["kubectl", "get", "deployment", "monitoring-app", "-n", "application", "-o", "yaml"],
+            args.kubectl_ssh,
+            args.ssh_key,
         ),
         "monitoring_pods": run_command(
-            ["kubectl", "get", "pods", "-n", "monitoring", "-o", "wide"]
+            ["kubectl", "get", "pods", "-n", "monitoring", "-o", "wide"],
+            args.kubectl_ssh,
+            args.ssh_key,
         ),
         "warning_events": run_command(
             [
@@ -88,7 +138,9 @@ def collect(args: argparse.Namespace) -> dict[str, Any]:
                 "--field-selector",
                 "type=Warning",
                 "--sort-by=.metadata.creationTimestamp",
-            ]
+            ],
+            args.kubectl_ssh,
+            args.ssh_key,
         ),
     }
 
@@ -125,7 +177,7 @@ def collect(args: argparse.Namespace) -> dict[str, Any]:
         "alertmanager": request_json(
             f"{args.alertmanager_url.rstrip('/')}/api/v2/alerts?active=true&silenced=false&inhibited=false"
         ),
-        "service_probe": request_json(args.service_url),
+        "service_probe": request_json(args.service_url, args.service_host_header),
     }
 
     if args.loki_url:

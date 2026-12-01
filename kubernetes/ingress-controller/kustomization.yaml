@@ -1,0 +1,40 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# F5 NGINX Ingress Controller OSS v5.8.1
+# Upstream commit: 0f2c1bb499dd434c335885a6f568e2d7d3d07158
+resources:
+  - https://raw.githubusercontent.com/nginx/kubernetes-ingress/v5.8.1/deploy/crds.yaml
+  - https://raw.githubusercontent.com/nginx/kubernetes-ingress/v5.8.1/deployments/common/ns-and-sa.yaml
+  - https://raw.githubusercontent.com/nginx/kubernetes-ingress/v5.8.1/deployments/rbac/rbac.yaml
+  - https://raw.githubusercontent.com/nginx/kubernetes-ingress/v5.8.1/deployments/common/nginx-config.yaml
+  - https://raw.githubusercontent.com/nginx/kubernetes-ingress/v5.8.1/deployments/common/ingress-class.yaml
+  - https://raw.githubusercontent.com/nginx/kubernetes-ingress/v5.8.1/deployments/deployment/nginx-ingress.yaml
+  - https://raw.githubusercontent.com/nginx/kubernetes-ingress/v5.8.1/deployments/service/nodeport.yaml
+
+patches:
+  - target:
+      kind: Deployment
+      name: nginx-ingress
+      namespace: nginx-ingress
+    patch: |-
+      - op: add
+        path: /spec/template/spec/nodeSelector
+        value:
+          kubernetes.io/hostname: k8s-worker2
+      - op: add
+        path: /spec/template/spec/containers/0/resources/limits
+        value:
+          cpu: 500m
+          memory: 512Mi
+  - target:
+      kind: Service
+      name: nginx-ingress
+      namespace: nginx-ingress
+    patch: |-
+      - op: add
+        path: /spec/ports/0/nodePort
+        value: 30081
+      - op: add
+        path: /spec/ports/1/nodePort
+        value: 30443
