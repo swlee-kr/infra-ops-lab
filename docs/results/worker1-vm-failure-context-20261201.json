@@ -1,0 +1,1192 @@
+{
+  "schema_version": 1,
+  "collected_at": "2026-12-01T12:11:44+09:00",
+  "scenario": "worker1-vm-failure",
+  "affected_host": "k8s-worker1",
+  "safety": {
+    "mode": "read-only",
+    "note": "No remediation or infrastructure-changing command was executed."
+  },
+  "kubernetes": {
+    "nodes": {
+      "command": [
+        "ssh",
+        "-i",
+        "/Users/kinggodsw/.ssh/infra_ops_lab_ed25519",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=5",
+        "k8sadmin@192.168.64.8",
+        "kubectl get nodes -o wide"
+      ],
+      "exit_code": 0,
+      "stdout": "NAME          STATUS     ROLES           AGE   VERSION   INTERNAL-IP     EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION              CONTAINER-RUNTIME\nk8s-master    Ready      control-plane   70d   v1.37.0   192.168.64.8    <none>        Ubuntu 24.04.5 LTS   6.8.0-146-generic (arm64)   containerd://2.2.1\nk8s-worker1   NotReady   <none>          70d   v1.37.0   192.168.64.9    <none>        Ubuntu 24.04.5 LTS   6.8.0-146-generic (arm64)   containerd://2.2.1\nk8s-worker2   Ready      <none>          70d   v1.37.0   192.168.64.10   <none>        Ubuntu 24.04.5 LTS   6.8.0-146-generic (arm64)   containerd://2.2.1",
+      "stderr": ""
+    },
+    "application_pods": {
+      "command": [
+        "ssh",
+        "-i",
+        "/Users/kinggodsw/.ssh/infra_ops_lab_ed25519",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=5",
+        "k8sadmin@192.168.64.8",
+        "kubectl get pods -n application -o wide"
+      ],
+      "exit_code": 0,
+      "stdout": "NAME                              READY   STATUS    RESTARTS      AGE     IP            NODE          NOMINATED NODE   READINESS GATES\nmonitoring-app-85bfc7fddb-6fxbd   1/1     Running   4 (12m ago)   62d     10.244.2.28   k8s-worker2   <none>           <none>\nmonitoring-app-85bfc7fddb-8657g   1/1     Running   1 (12m ago)   4d10h   10.244.1.25   k8s-worker1   <none>           <none>",
+      "stderr": ""
+    },
+    "application_deployment": {
+      "command": [
+        "ssh",
+        "-i",
+        "/Users/kinggodsw/.ssh/infra_ops_lab_ed25519",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=5",
+        "k8sadmin@192.168.64.8",
+        "kubectl get deployment monitoring-app -n application -o yaml"
+      ],
+      "exit_code": 0,
+      "stdout": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: \"8\"\n    kubectl.kubernetes.io/last-applied-configuration: |\n      {\"apiVersion\":\"apps/v1\",\"kind\":\"Deployment\",\"metadata\":{\"annotations\":{},\"labels\":{\"app\":\"monitoring-app\"},\"name\":\"monitoring-app\",\"namespace\":\"application\"},\"spec\":{\"replicas\":2,\"selector\":{\"matchLabels\":{\"app\":\"monitoring-app\"}},\"strategy\":{\"rollingUpdate\":{\"maxSurge\":1,\"maxUnavailable\":0},\"type\":\"RollingUpdate\"},\"template\":{\"metadata\":{\"labels\":{\"app\":\"monitoring-app\"}},\"spec\":{\"containers\":[{\"env\":[{\"name\":\"APP_VERSION\",\"value\":\"v3\"}],\"image\":\"docker.io/dltjddn0924/monitoring-app:v3\",\"imagePullPolicy\":\"IfNotPresent\",\"lifecycle\":{\"preStop\":{\"exec\":{\"command\":[\"/bin/sh\",\"-c\",\"sleep 5\"]}}},\"livenessProbe\":{\"failureThreshold\":3,\"httpGet\":{\"path\":\"/actuator/health/liveness\",\"port\":\"http\"},\"initialDelaySeconds\":30,\"periodSeconds\":10,\"timeoutSeconds\":2},\"name\":\"monitoring-app\",\"ports\":[{\"containerPort\":8080,\"name\":\"http\"}],\"readinessProbe\":{\"failureThreshold\":3,\"httpGet\":{\"path\":\"/actuator/health/readiness\",\"port\":\"http\"},\"initialDelaySeconds\":10,\"periodSeconds\":5,\"timeoutSeconds\":2},\"resources\":{\"limits\":{\"cpu\":\"500m\",\"memory\":\"384Mi\"},\"requests\":{\"cpu\":\"100m\",\"memory\":\"128Mi\"}},\"securityContext\":{\"allowPrivilegeEscalation\":false,\"capabilities\":{\"drop\":[\"ALL\"]}}}],\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"terminationGracePeriodSeconds\":30,\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app\":\"monitoring-app\"}},\"matchLabelKeys\":[\"pod-template-hash\"],\"maxSkew\":1,\"minDomains\":2,\"nodeAffinityPolicy\":\"Honor\",\"nodeTaintsPolicy\":\"Honor\",\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"DoNotSchedule\"}]}}}}\n  creationTimestamp: \"2026-09-22T05:32:13Z\"\n  generation: 8\n  labels:\n    app: monitoring-app\n  name: monitoring-app\n  namespace: application\n  resourceVersion: \"108128\"\n  uid: 7d65dccf-c119-49b5-a6b3-b8089cb58146\nspec:\n  progressDeadlineSeconds: 600\n  replicas: 2\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: monitoring-app\n  strategy:\n    rollingUpdate:\n      maxSurge: 1\n      maxUnavailable: 0\n    type: RollingUpdate\n  template:\n    metadata:\n      annotations:\n        kubectl.kubernetes.io/restartedAt: \"2026-09-22T17:16:28+09:00\"\n      labels:\n        app: monitoring-app\n    spec:\n      containers:\n      - env:\n        - name: APP_VERSION\n          value: v3\n        image: docker.io/dltjddn0924/monitoring-app:v3\n        imagePullPolicy: IfNotPresent\n        lifecycle:\n          preStop:\n            exec:\n              command:\n              - /bin/sh\n              - -c\n              - sleep 5\n        livenessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /actuator/health/liveness\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 10\n          successThreshold: 1\n          timeoutSeconds: 2\n        name: monitoring-app\n        ports:\n        - containerPort: 8080\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /actuator/health/readiness\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 2\n        resources:\n          limits:\n            cpu: 500m\n            memory: 384Mi\n          requests:\n            cpu: 100m\n            memory: 128Mi\n        securityContext:\n          allowPrivilegeEscalation: false\n          capabilities:\n            drop:\n            - ALL\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext:\n        runAsGroup: 10001\n        runAsNonRoot: true\n        runAsUser: 10001\n        seccompProfile:\n          type: RuntimeDefault\n      terminationGracePeriodSeconds: 30\n      topologySpreadConstraints:\n      - labelSelector:\n          matchLabels:\n            app: monitoring-app\n        matchLabelKeys:\n        - pod-template-hash\n        maxSkew: 1\n        minDomains: 2\n        nodeAffinityPolicy: Honor\n        nodeTaintsPolicy: Honor\n        topologyKey: kubernetes.io/hostname\n        whenUnsatisfiable: DoNotSchedule\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: \"2026-09-22T06:09:24Z\"\n    lastUpdateTime: \"2026-09-29T10:23:46Z\"\n    message: ReplicaSet \"monitoring-app-85bfc7fddb\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: \"True\"\n    type: Progressing\n  - lastTransitionTime: \"2026-12-01T03:08:03Z\"\n    lastUpdateTime: \"2026-12-01T03:08:03Z\"\n    message: Deployment does not have minimum availability.\n    reason: MinimumReplicasUnavailable\n    status: \"False\"\n    type: Available\n  observedGeneration: 8\n  readyReplicas: 1\n  replicas: 2\n  terminatingReplicas: 0\n  unavailableReplicas: 1\n  updatedReplicas: 2",
+      "stderr": ""
+    },
+    "monitoring_pods": {
+      "command": [
+        "ssh",
+        "-i",
+        "/Users/kinggodsw/.ssh/infra_ops_lab_ed25519",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=5",
+        "k8sadmin@192.168.64.8",
+        "kubectl get pods -n monitoring -o wide"
+      ],
+      "exit_code": 0,
+      "stdout": "NAME                                  READY   STATUS    RESTARTS      AGE     IP            NODE          NOMINATED NODE   READINESS GATES\nalertmanager-6fd8d77f6b-k6b9d         1/1     Running   2 (12m ago)   6d21h   10.244.0.22   k8s-master    <none>           <none>\nalloy-6f59dfb9c8-jkq5k                1/1     Running   3 (12m ago)   7d20h   10.244.2.25   k8s-worker2   <none>           <none>\ngrafana-795f5876c9-rc8fr              1/1     Running   3 (12m ago)   7d20h   10.244.2.27   k8s-worker2   <none>           <none>\nkube-state-metrics-5f6df6cfcf-5qqww   1/1     Running   3 (12m ago)   7d20h   10.244.0.19   k8s-master    <none>           <none>\nloki-c54d455d-dz2s6                   1/1     Running   3 (12m ago)   7d20h   10.244.2.26   k8s-worker2   <none>           <none>\nprometheus-d78768857-2fshb            1/1     Running   3 (12m ago)   7d20h   10.244.0.20   k8s-master    <none>           <none>",
+      "stderr": ""
+    },
+    "warning_events": {
+      "command": [
+        "ssh",
+        "-i",
+        "/Users/kinggodsw/.ssh/infra_ops_lab_ed25519",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=5",
+        "k8sadmin@192.168.64.8",
+        "kubectl get events --all-namespaces --field-selector type=Warning --sort-by=.metadata.creationTimestamp"
+      ],
+      "exit_code": 0,
+      "stdout": "NAMESPACE       LAST SEEN   TYPE      REASON                   OBJECT                                    MESSAGE\ndefault         4d10h       Warning   Rebooted                 node/k8s-worker1                          Node k8s-worker1 has been rebooted, boot id: 447038ca-ce02-476b-a705-7129e217af08\ndefault         4d10h       Warning   Rebooted                 node/k8s-worker2                          Node k8s-worker2 has been rebooted, boot id: 16963e7b-5f45-42af-b895-75a114b33c3e\nkube-system     4d10h       Warning   FailedCreatePodSandBox   pod/coredns-559f6c778d-nt6sl              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"66ed0c089a2d2740e52daba8c47880a46153253441d5cc18d551c5745598c0ae\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system     4d10h       Warning   FailedCreatePodSandBox   pod/coredns-559f6c778d-vtkmf              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"15fa5e558ac78faccec68f230707acbec97b86558ad7863a9fc5932ea66062ae\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      4d10h       Warning   FailedCreatePodSandBox   pod/prometheus-d78768857-2fshb            Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"b289292ebdfca039e53644a858e15f49ea6e54231b05d851ea61d2177a4e569e\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      4d10h       Warning   FailedCreatePodSandBox   pod/alertmanager-6fd8d77f6b-k6b9d         Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"722f507bab4dc6f92a55be9bbbca7e3e0fb049eef5df2b2fbdc9a122421772d0\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      4d10h       Warning   FailedCreatePodSandBox   pod/kube-state-metrics-5f6df6cfcf-5qqww   Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"5da21cb36299038c46536f634589dd3a9bb9e008b8126abc0349de6e5fb56de4\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\ndefault         4d10h       Warning   Rebooted                 node/k8s-master                           Node k8s-master has been rebooted, boot id: ca224f64-a2e6-4c03-9247-1bfb06ba63e0\nkube-system     4d10h       Warning   FailedCreatePodSandBox   pod/coredns-559f6c778d-nt6sl              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"907e456cd9744e95e68a262a49e8533938a129493d428625eae587d1a0163c51\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      4d10h       Warning   FailedCreatePodSandBox   pod/alloy-6f59dfb9c8-jkq5k                Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"fd5c9dcbbef4790dbb6d7a8b1de3417315069a1fcd1afad438219d6da9396adb\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      4d10h       Warning   FailedCreatePodSandBox   pod/loki-c54d455d-dz2s6                   Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"1ce95ff6abe14a57a4971626333bf3a62283bd861d873f2276424ae448272600\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-flannel    4d10h       Warning   Failed                   pod/kube-flannel-ds-gftxf                 Error: services have not yet been read at least once, cannot construct envvars\nmonitoring      4d10h       Warning   FailedCreatePodSandBox   pod/loki-c54d455d-dz2s6                   Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"0a9a63ff7278e7dc27b28c6ac3acb1013bb885aa7a69885f2ff94adec778785a\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\napplication     4d10h       Warning   FailedCreatePodSandBox   pod/monitoring-app-85bfc7fddb-6fxbd       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"c38b1af281a37e80766c1590f79f8c618a9cd80b07d7a064d3fbb6680cf27179\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      4d10h       Warning   FailedCreatePodSandBox   pod/grafana-795f5876c9-rc8fr              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"438e772d082a74be8e4061488303fbcb809eb8e84956593b3103710b588474e4\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\napplication     4d10h       Warning   FailedCreatePodSandBox   pod/monitoring-app-85bfc7fddb-6fxbd       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"18c9816bf98e24166f74772b00b2e9e0c75973a7c4c3f5a819c672f190aed5aa\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system     4d10h       Warning   Failed                   pod/kube-proxy-p77mz                      Error: services have not yet been read at least once, cannot construct envvars\nmonitoring      4d10h       Warning   FailedCreatePodSandBox   pod/alloy-6f59dfb9c8-jkq5k                Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"547fb4c52c2732257d105d83c56b22ee878b56f1e46b2753311318543b29acc9\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      4d10h       Warning   FailedCreatePodSandBox   pod/grafana-795f5876c9-rc8fr              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"0ec373dad0ead4ddf057e99d6e2dcc7da36264e13ee0a81c1365a8d40b424ef2\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      4d10h       Warning   FailedCreatePodSandBox   pod/loki-c54d455d-dz2s6                   Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"21515011ad2467231372478c0cfa219f9717c741a6f2830df0cd590fe64ee841\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\napplication     4d10h       Warning   FailedCreatePodSandBox   pod/monitoring-app-85bfc7fddb-cxnxq       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"e4ceaa62dbfed11ba87127f34f15369162302f8042c437389c84f5571d216089\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system     4d10h       Warning   Failed                   pod/kube-proxy-fhqnk                      Error: services have not yet been read at least once, cannot construct envvars\nkube-flannel    4d10h       Warning   Failed                   pod/kube-flannel-ds-rm8vx                 Error: services have not yet been read at least once, cannot construct envvars\napplication     4d10h       Warning   FailedCreatePodSandBox   pod/monitoring-app-85bfc7fddb-cxnxq       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"f69c13b287815925499f7959ec23628f619e922f2cb50bbee9d5c01da2413b77\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      4d10h       Warning   FailedCreatePodSandBox   pod/grafana-795f5876c9-rc8fr              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"192bdcacc39202f150c131f1ffa6ce4500fab271a22cc166f15edf96b5b50645\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system     4d10h       Warning   Unhealthy                pod/coredns-559f6c778d-nt6sl              Readiness probe failed: Get \"http://10.244.0.16:8181/ready\": dial tcp 10.244.0.16:8181: connect: connection refused\nkube-system     4d10h       Warning   Unhealthy                pod/coredns-559f6c778d-vtkmf              Readiness probe failed: Get \"http://10.244.0.17:8181/ready\": dial tcp 10.244.0.17:8181: connect: connection refused\nmonitoring      4d10h       Warning   FailedCreatePodSandBox   pod/alloy-6f59dfb9c8-jkq5k                Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"97dfd71d3da022fba083e0fff0d398573500322f96b2961b11ee6a279305c5c1\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\napplication     4d10h       Warning   FailedCreatePodSandBox   pod/monitoring-app-85bfc7fddb-6fxbd       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"a6113ca876b15a62225171764be410659e588c4bf81a7432e30c609bf257029f\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      4d10h       Warning   FailedCreatePodSandBox   pod/loki-c54d455d-dz2s6                   Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"f08d4354322e7b0a64e00fd4827bf1c809392bdb92a27f1f1cb93d47c746cf73\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      4d10h       Warning   FailedCreatePodSandBox   pod/grafana-795f5876c9-rc8fr              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"7fd579571a1d40c3823f1c0d73ef7815a5672e2a4740507af8cedfa7b84328e6\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\napplication     4d10h       Warning   Unhealthy                pod/monitoring-app-85bfc7fddb-cxnxq       Readiness probe failed: Get \"http://10.244.1.23:8080/actuator/health/readiness\": dial tcp 10.244.1.23:8080: connect: connection refused\nmonitoring      4d10h       Warning   Unhealthy                pod/loki-c54d455d-dz2s6                   Readiness probe failed: HTTP probe failed with statuscode: 503\napplication     4d10h       Warning   Unhealthy                pod/monitoring-app-85bfc7fddb-6fxbd       Readiness probe failed: Get \"http://10.244.2.23:8080/actuator/health/readiness\": dial tcp 10.244.2.23:8080: connect: connection refused\napplication     4d10h       Warning   Unhealthy                pod/monitoring-app-85bfc7fddb-8657g       Readiness probe failed: Get \"http://10.244.1.24:8080/actuator/health/readiness\": dial tcp 10.244.1.24:8080: connect: connection refused\ndefault         12m         Warning   Rebooted                 node/k8s-worker1                          Node k8s-worker1 has been rebooted, boot id: 7d3936c2-8836-4398-a4ed-197415b05328\napplication     12m         Warning   FailedCreatePodSandBox   pod/monitoring-app-85bfc7fddb-8657g       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"09fdaecdf2d2d3f94784372908263aa2c132304c5d043e89c021facfb05420df\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\napplication     12m         Warning   FailedCreatePodSandBox   pod/monitoring-app-85bfc7fddb-8657g       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"31e02ef8f87fb449d984ceef0238172c6418eadbdc95c431823f315edb43727f\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\napplication     12m         Warning   FailedCreatePodSandBox   pod/monitoring-app-85bfc7fddb-6fxbd       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"186a5d3c41de4d59e7259658fdff15a840458dcaa4a05ad64126a8a0c27524ef\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\ndefault         12m         Warning   Rebooted                 node/k8s-worker2                          Node k8s-worker2 has been rebooted, boot id: d2915f69-6371-4b97-b29a-1b4cbe4c23e3\nmonitoring      12m         Warning   FailedCreatePodSandBox   pod/alertmanager-6fd8d77f6b-k6b9d         Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"9fdd2c7bb095d3d6557f3334a7835ee4b67f2dc307c174934873a9a77ae9f7cf\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      12m         Warning   FailedCreatePodSandBox   pod/alertmanager-6fd8d77f6b-k6b9d         Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"6b48312c0942f16bec3454305ff4f83f002cab9d82cc8ae182c96962cc726506\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system     12m         Warning   FailedCreatePodSandBox   pod/coredns-559f6c778d-vtkmf              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"f323e6bc4ff19be4d445614cce239b0de8783d0dfa6231871c64c57730284b28\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\napplication     12m         Warning   FailedCreatePodSandBox   pod/monitoring-app-85bfc7fddb-6fxbd       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"4c62b69c082c561b7a9ed7ffcce6e8eb1a008c03f115085554748215ad9f4f46\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system     12m         Warning   FailedCreatePodSandBox   pod/coredns-559f6c778d-nt6sl              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"f1cab4d47b66c2ee3f184edc176468bccf78bd050f1c63cad3b7783a1e4a0a3d\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      12m         Warning   FailedCreatePodSandBox   pod/alloy-6f59dfb9c8-jkq5k                Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"86fc296f76531f6e05aaa7c22f610ff66e93c0bc9a5acabed7ec5e152ca4bddd\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system     12m         Warning   FailedCreatePodSandBox   pod/coredns-559f6c778d-nt6sl              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"e6b2e4de95c13558f28abe76ceb7b162817d805cb6a039bbe570e4b1147c42a6\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      12m         Warning   FailedCreatePodSandBox   pod/prometheus-d78768857-2fshb            Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"87207b5771a4d2b5290f572cf45f275fe277f208c28ec989344f817da9e5fa67\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-flannel    12m         Warning   Failed                   pod/kube-flannel-ds-gftxf                 Error: services have not yet been read at least once, cannot construct envvars\nmonitoring      12m         Warning   FailedCreatePodSandBox   pod/loki-c54d455d-dz2s6                   Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"7255bef631f09207fa2a0ca1a477154bacef24180239a8df3f975fd49e5b3ec3\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system     12m         Warning   FailedCreatePodSandBox   pod/coredns-559f6c778d-vtkmf              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"9140f6c97860e065a1db6ca860fcda841eedb4d871c7a6392369895f8b6b5643\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      12m         Warning   FailedCreatePodSandBox   pod/grafana-795f5876c9-rc8fr              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"1a875893be096d9bddab23be9ce092d8f715401fd05825517983ebf16dc7b26c\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      12m         Warning   FailedCreatePodSandBox   pod/grafana-795f5876c9-rc8fr              Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"921b3d4514b15700093a1ce68f2627dee19fc0bbe74742a545a051027c44dcf0\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nmonitoring      12m         Warning   FailedCreatePodSandBox   pod/kube-state-metrics-5f6df6cfcf-5qqww   Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"d814485b7371d220d86e81db49b20ed2e062679fcdbda4468b2c6f6eb239481d\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\napplication     12m         Warning   FailedCreatePodSandBox   pod/monitoring-app-85bfc7fddb-6fxbd       Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \"8fb12c02766d98da2af6bcd8c42d6896285525ee2fa414ce7ac773d1169f9cc2\": plugin type=\"flannel\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\nkube-system     12m         Warning   Failed                   pod/kube-proxy-p77mz                      Error: services have not yet been read at least once, cannot construct envvars\ndefault         12m         Warning   Rebooted                 node/k8s-master                           Node k8s-master has been rebooted, boot id: fb65eb0b-bbea-41e7-8c33-4d2fa572fdd7\nkube-system     12m         Warning   Unhealthy                pod/coredns-559f6c778d-nt6sl              Readiness probe failed: Get \"http://10.244.0.18:8181/ready\": dial tcp 10.244.0.18:8181: connect: connection refused\nkube-system     12m         Warning   Unhealthy                pod/coredns-559f6c778d-vtkmf              Readiness probe failed: Get \"http://10.244.0.21:8181/ready\": dial tcp 10.244.0.21:8181: connect: connection refused\nmonitoring      11m         Warning   Unhealthy                pod/loki-c54d455d-dz2s6                   Readiness probe failed: HTTP probe failed with statuscode: 503\nnginx-ingress   9m3s        Warning   Unhealthy                pod/nginx-ingress-85c8545bb4-rx6sx        Readiness probe failed: Get \"http://10.244.2.29:8081/nginx-ready\": dial tcp 10.244.2.29:8081: connect: connection refused\nkube-system     3m42s       Warning   NodeNotReady             pod/kube-proxy-fhqnk                      Node is not ready\napplication     3m42s       Warning   NodeNotReady             pod/monitoring-app-85bfc7fddb-8657g       Node is not ready\nkube-flannel    3m42s       Warning   NodeNotReady             pod/kube-flannel-ds-rm8vx                 Node is not ready",
+      "stderr": ""
+    }
+  },
+  "prometheus": {
+    "targets_up": {
+      "ok": true,
+      "status": 200,
+      "data": {
+        "status": "success",
+        "data": {
+          "resultType": "vector",
+          "result": [
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-master",
+                "job": "kubernetes-resource",
+                "node": "k8s-master"
+              },
+              "value": [
+                1796094705.715,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-master",
+                "job": "kubernetes-cadvisor",
+                "node": "k8s-master"
+              },
+              "value": [
+                1796094705.715,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker2",
+                "job": "kubernetes-resource",
+                "node": "k8s-worker2"
+              },
+              "value": [
+                1796094705.715,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "kubernetes.default.svc:443",
+                "job": "kubernetes-apiserver"
+              },
+              "value": [
+                1796094705.715,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker1",
+                "job": "kubernetes-resource",
+                "node": "k8s-worker1"
+              },
+              "value": [
+                1796094705.715,
+                "0"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker2",
+                "job": "kubernetes-cadvisor",
+                "node": "k8s-worker2"
+              },
+              "value": [
+                1796094705.715,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker2",
+                "job": "kubernetes-kubelet",
+                "node": "k8s-worker2"
+              },
+              "value": [
+                1796094705.715,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-master",
+                "job": "kubernetes-kubelet",
+                "node": "k8s-master"
+              },
+              "value": [
+                1796094705.715,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker1",
+                "job": "kubernetes-cadvisor",
+                "node": "k8s-worker1"
+              },
+              "value": [
+                1796094705.715,
+                "0"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics"
+              },
+              "value": [
+                1796094705.715,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "localhost:9090",
+                "job": "prometheus"
+              },
+              "value": [
+                1796094705.715,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "k8s-worker1",
+                "job": "kubernetes-kubelet",
+                "node": "k8s-worker1"
+              },
+              "value": [
+                1796094705.715,
+                "0"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "up",
+                "instance": "10.244.2.28:8080",
+                "job": "monitoring-app",
+                "namespace": "application",
+                "node": "k8s-worker2",
+                "pod": "monitoring-app-85bfc7fddb-6fxbd"
+              },
+              "value": [
+                1796094705.715,
+                "1"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "node_ready": {
+      "ok": true,
+      "status": 200,
+      "data": {
+        "status": "success",
+        "data": {
+          "resultType": "vector",
+          "result": [
+            {
+              "metric": {
+                "__name__": "kube_node_status_condition",
+                "condition": "Ready",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "node": "k8s-worker1",
+                "status": "true"
+              },
+              "value": [
+                1796094705.724,
+                "0"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "kube_node_status_condition",
+                "condition": "Ready",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "node": "k8s-worker2",
+                "status": "true"
+              },
+              "value": [
+                1796094705.724,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "kube_node_status_condition",
+                "condition": "Ready",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "node": "k8s-master",
+                "status": "true"
+              },
+              "value": [
+                1796094705.724,
+                "1"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "available_replicas": {
+      "ok": true,
+      "status": 200,
+      "data": {
+        "status": "success",
+        "data": {
+          "resultType": "vector",
+          "result": [
+            {
+              "metric": {
+                "__name__": "kube_deployment_status_replicas_available",
+                "deployment": "monitoring-app",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "namespace": "application"
+              },
+              "value": [
+                1796094705.731,
+                "1"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "pod_restarts": {
+      "ok": true,
+      "status": 200,
+      "data": {
+        "status": "success",
+        "data": {
+          "resultType": "vector",
+          "result": [
+            {
+              "metric": {
+                "__name__": "kube_pod_container_status_restarts_total",
+                "container": "monitoring-app",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "namespace": "application",
+                "pod": "monitoring-app-85bfc7fddb-8657g",
+                "uid": "22d12927-6fbc-4756-ab2c-31e94c8c8f52"
+              },
+              "value": [
+                1796094705.738,
+                "1"
+              ]
+            },
+            {
+              "metric": {
+                "__name__": "kube_pod_container_status_restarts_total",
+                "container": "monitoring-app",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "namespace": "application",
+                "pod": "monitoring-app-85bfc7fddb-6fxbd",
+                "uid": "24b5ce50-d281-4cdc-a606-accc68867b63"
+              },
+              "value": [
+                1796094705.738,
+                "4"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "active_prometheus_alerts": {
+      "ok": true,
+      "status": 200,
+      "data": {
+        "status": "success",
+        "data": {
+          "alerts": [
+            {
+              "labels": {
+                "alertname": "PrometheusTargetDown",
+                "instance": "k8s-worker1",
+                "job": "kubernetes-cadvisor",
+                "layer": "monitoring",
+                "node": "k8s-worker1",
+                "severity": "warning"
+              },
+              "annotations": {
+                "description": "Target kubernetes-cadvisor / k8s-worker1 has been unreachable for at least 2 minutes.",
+                "operator_action": "Open Prometheus Targets, then verify the affected exporter, Pod, Service endpoints, and network path.",
+                "summary": "Prometheus target is unavailable"
+              },
+              "state": "firing",
+              "activeAt": "2026-12-01T03:07:27.123741248Z",
+              "value": "0e+00"
+            },
+            {
+              "labels": {
+                "alertname": "PrometheusTargetDown",
+                "instance": "k8s-worker1",
+                "job": "kubernetes-kubelet",
+                "layer": "monitoring",
+                "node": "k8s-worker1",
+                "severity": "warning"
+              },
+              "annotations": {
+                "description": "Target kubernetes-kubelet / k8s-worker1 has been unreachable for at least 2 minutes.",
+                "operator_action": "Open Prometheus Targets, then verify the affected exporter, Pod, Service endpoints, and network path.",
+                "summary": "Prometheus target is unavailable"
+              },
+              "state": "firing",
+              "activeAt": "2026-12-01T03:07:42.123741248Z",
+              "value": "0e+00"
+            },
+            {
+              "labels": {
+                "alertname": "PrometheusTargetDown",
+                "instance": "k8s-worker1",
+                "job": "kubernetes-resource",
+                "layer": "monitoring",
+                "node": "k8s-worker1",
+                "severity": "warning"
+              },
+              "annotations": {
+                "description": "Target kubernetes-resource / k8s-worker1 has been unreachable for at least 2 minutes.",
+                "operator_action": "Open Prometheus Targets, then verify the affected exporter, Pod, Service endpoints, and network path.",
+                "summary": "Prometheus target is unavailable"
+              },
+              "state": "firing",
+              "activeAt": "2026-12-01T03:07:42.123741248Z",
+              "value": "0e+00"
+            },
+            {
+              "labels": {
+                "alertname": "KubernetesNodeNotReady",
+                "layer": "kubernetes",
+                "node": "k8s-worker1",
+                "severity": "critical"
+              },
+              "annotations": {
+                "description": "Node k8s-worker1 has remained NotReady for at least 2 minutes.",
+                "operator_action": "Inspect node conditions and events, then verify VM state, network, kubelet, and containerd.",
+                "summary": "Kubernetes node is NotReady"
+              },
+              "state": "firing",
+              "activeAt": "2026-12-01T03:08:27.123741248Z",
+              "value": "0e+00"
+            },
+            {
+              "labels": {
+                "alertname": "ApplicationReplicasUnavailable",
+                "application": "monitoring-app",
+                "deployment": "monitoring-app",
+                "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+                "job": "kube-state-metrics",
+                "layer": "kubernetes",
+                "namespace": "application",
+                "severity": "warning"
+              },
+              "annotations": {
+                "description": "monitoring-app has 1 available replicas, below the desired replica count, for at least 2 minutes.",
+                "operator_action": "Check Deployment, Pods, Events, readiness probes, image pull status, and node placement.",
+                "summary": "Application has fewer available replicas than desired"
+              },
+              "state": "firing",
+              "activeAt": "2026-12-01T03:08:27.123741248Z",
+              "value": "1e+00"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "alertmanager": {
+    "ok": true,
+    "status": 200,
+    "data": [
+      {
+        "annotations": {
+          "description": "Target kubernetes-resource / k8s-worker1 has been unreachable for at least 2 minutes.",
+          "operator_action": "Open Prometheus Targets, then verify the affected exporter, Pod, Service endpoints, and network path.",
+          "summary": "Prometheus target is unavailable"
+        },
+        "endsAt": "2026-12-01T03:14:57.123Z",
+        "fingerprint": "11c4e2b930d21a94",
+        "receivers": [
+          {
+            "name": "local-observation"
+          }
+        ],
+        "startsAt": "2026-12-01T03:09:42.123Z",
+        "status": {
+          "inhibitedBy": [],
+          "mutedBy": [],
+          "silencedBy": [],
+          "state": "active"
+        },
+        "updatedAt": "2026-12-01T03:10:57.128Z",
+        "generatorURL": "http://prometheus-d78768857-2fshb:9090/graph?g0.expr=up+%3D%3D+0&g0.tab=1",
+        "labels": {
+          "alertname": "PrometheusTargetDown",
+          "instance": "k8s-worker1",
+          "job": "kubernetes-resource",
+          "layer": "monitoring",
+          "node": "k8s-worker1",
+          "severity": "warning"
+        }
+      },
+      {
+        "annotations": {
+          "description": "Target kubernetes-kubelet / k8s-worker1 has been unreachable for at least 2 minutes.",
+          "operator_action": "Open Prometheus Targets, then verify the affected exporter, Pod, Service endpoints, and network path.",
+          "summary": "Prometheus target is unavailable"
+        },
+        "endsAt": "2026-12-01T03:14:57.123Z",
+        "fingerprint": "54c033e14c11646c",
+        "receivers": [
+          {
+            "name": "local-observation"
+          }
+        ],
+        "startsAt": "2026-12-01T03:09:42.123Z",
+        "status": {
+          "inhibitedBy": [],
+          "mutedBy": [],
+          "silencedBy": [],
+          "state": "active"
+        },
+        "updatedAt": "2026-12-01T03:10:57.128Z",
+        "generatorURL": "http://prometheus-d78768857-2fshb:9090/graph?g0.expr=up+%3D%3D+0&g0.tab=1",
+        "labels": {
+          "alertname": "PrometheusTargetDown",
+          "instance": "k8s-worker1",
+          "job": "kubernetes-kubelet",
+          "layer": "monitoring",
+          "node": "k8s-worker1",
+          "severity": "warning"
+        }
+      },
+      {
+        "annotations": {
+          "description": "Target kubernetes-cadvisor / k8s-worker1 has been unreachable for at least 2 minutes.",
+          "operator_action": "Open Prometheus Targets, then verify the affected exporter, Pod, Service endpoints, and network path.",
+          "summary": "Prometheus target is unavailable"
+        },
+        "endsAt": "2026-12-01T03:14:42.123Z",
+        "fingerprint": "895658697438a4e7",
+        "receivers": [
+          {
+            "name": "local-observation"
+          }
+        ],
+        "startsAt": "2026-12-01T03:09:27.123Z",
+        "status": {
+          "inhibitedBy": [],
+          "mutedBy": [],
+          "silencedBy": [],
+          "state": "active"
+        },
+        "updatedAt": "2026-12-01T03:10:42.127Z",
+        "generatorURL": "http://prometheus-d78768857-2fshb:9090/graph?g0.expr=up+%3D%3D+0&g0.tab=1",
+        "labels": {
+          "alertname": "PrometheusTargetDown",
+          "instance": "k8s-worker1",
+          "job": "kubernetes-cadvisor",
+          "layer": "monitoring",
+          "node": "k8s-worker1",
+          "severity": "warning"
+        }
+      },
+      {
+        "annotations": {
+          "description": "monitoring-app has 1 available replicas, below the desired replica count, for at least 2 minutes.",
+          "operator_action": "Check Deployment, Pods, Events, readiness probes, image pull status, and node placement.",
+          "summary": "Application has fewer available replicas than desired"
+        },
+        "endsAt": "2026-12-01T03:15:42.123Z",
+        "fingerprint": "9ba9ffd555048566",
+        "receivers": [
+          {
+            "name": "local-observation"
+          }
+        ],
+        "startsAt": "2026-12-01T03:10:27.123Z",
+        "status": {
+          "inhibitedBy": [],
+          "mutedBy": [],
+          "silencedBy": [],
+          "state": "active"
+        },
+        "updatedAt": "2026-12-01T03:11:42.128Z",
+        "generatorURL": "http://prometheus-d78768857-2fshb:9090/graph?g0.expr=kube_deployment_status_replicas_available%7Bdeployment%3D%22monitoring-app%22%2Cnamespace%3D%22application%22%7D+%3C+kube_deployment_spec_replicas%7Bdeployment%3D%22monitoring-app%22%2Cnamespace%3D%22application%22%7D&g0.tab=1",
+        "labels": {
+          "alertname": "ApplicationReplicasUnavailable",
+          "application": "monitoring-app",
+          "deployment": "monitoring-app",
+          "instance": "kube-state-metrics.monitoring.svc.cluster.local:8080",
+          "job": "kube-state-metrics",
+          "layer": "kubernetes",
+          "namespace": "application",
+          "severity": "warning"
+        }
+      },
+      {
+        "annotations": {
+          "description": "Node k8s-worker1 has remained NotReady for at least 2 minutes.",
+          "operator_action": "Inspect node conditions and events, then verify VM state, network, kubelet, and containerd.",
+          "summary": "Kubernetes node is NotReady"
+        },
+        "endsAt": "2026-12-01T03:15:42.123Z",
+        "fingerprint": "e5c56f591c6714cf",
+        "receivers": [
+          {
+            "name": "local-observation"
+          }
+        ],
+        "startsAt": "2026-12-01T03:10:27.123Z",
+        "status": {
+          "inhibitedBy": [],
+          "mutedBy": [],
+          "silencedBy": [],
+          "state": "active"
+        },
+        "updatedAt": "2026-12-01T03:11:42.128Z",
+        "generatorURL": "http://prometheus-d78768857-2fshb:9090/graph?g0.expr=max+by+%28node%29+%28kube_node_status_condition%7Bcondition%3D%22Ready%22%2Cstatus%3D%22true%22%7D%29+%3D%3D+0&g0.tab=1",
+        "labels": {
+          "alertname": "KubernetesNodeNotReady",
+          "layer": "kubernetes",
+          "node": "k8s-worker1",
+          "severity": "critical"
+        }
+      }
+    ]
+  },
+  "service_probe": {
+    "ok": true,
+    "status": 200,
+    "data": {
+      "hostname": "monitoring-app-85bfc7fddb-6fxbd",
+      "message": "normal response",
+      "version": "v3"
+    }
+  },
+  "loki": {
+    "ok": true,
+    "status": 200,
+    "data": {
+      "status": "success",
+      "data": {
+        "resultType": "streams",
+        "result": [
+          {
+            "stream": {
+              "app": "monitoring-app",
+              "cluster": "infra-ops-lab",
+              "container": "monitoring-app",
+              "detected_level": "info",
+              "instance": "application/monitoring-app-85bfc7fddb-6fxbd:monitoring-app",
+              "job": "application/monitoring-app",
+              "namespace": "application",
+              "node": "k8s-worker2",
+              "pod": "monitoring-app-85bfc7fddb-6fxbd",
+              "service_name": "monitoring-app",
+              "source": "pod"
+            },
+            "values": [
+              [
+                "1796094000149897666",
+                "2026-12-01T03:00:00.149Z  INFO 1 --- [monitoring-app] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms\n"
+              ],
+              [
+                "1796094000149894839",
+                "2026-12-01T03:00:00.148Z  INFO 1 --- [monitoring-app] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'\n"
+              ],
+              [
+                "1796094000149847117",
+                "2026-12-01T03:00:00.148Z  INFO 1 --- [monitoring-app] [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'\n"
+              ],
+              [
+                "1796093999549184566",
+                "2026-12-01T02:59:59.548Z  INFO 1 --- [monitoring-app] [           main] c.i.monitoring.MonitoringAppApplication  : Started MonitoringAppApplication in 7.701 seconds (process running for 9.447)\n"
+              ],
+              [
+                "1796093999543826036",
+                "2026-12-01T02:59:59.542Z  INFO 1 --- [monitoring-app] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8080 (http) with context path '/'\n"
+              ],
+              [
+                "1796093999351919436",
+                "2026-12-01T02:59:59.349Z  INFO 1 --- [monitoring-app] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'\n"
+              ],
+              [
+                "1796093997145883854",
+                "2026-12-01T02:59:57.145Z  INFO 1 --- [monitoring-app] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 3604 ms\n"
+              ],
+              [
+                "1796093996913457251",
+                "2026-12-01T02:59:56.913Z  INFO 1 --- [monitoring-app] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.24]\n"
+              ],
+              [
+                "1796093996912990405",
+                "2026-12-01T02:59:56.912Z  INFO 1 --- [monitoring-app] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]\n"
+              ],
+              [
+                "1796093996848431032",
+                "2026-12-01T02:59:56.848Z  INFO 1 --- [monitoring-app] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8080 (http)\n"
+              ],
+              [
+                "1796093993346187538",
+                "2026-12-01T02:59:53.346Z  INFO 1 --- [monitoring-app] [           main] c.i.monitoring.MonitoringAppApplication  : No active profile set, falling back to 1 default profile: \"default\"\n"
+              ],
+              [
+                "1796093993344068103",
+                "2026-12-01T02:59:53.341Z  INFO 1 --- [monitoring-app] [           main] c.i.monitoring.MonitoringAppApplication  : Starting MonitoringAppApplication v0.0.1-SNAPSHOT using Java 17.0.20.1 with PID 1 (/app/app.jar started by app in /app)\n"
+              ]
+            ]
+          },
+          {
+            "stream": {
+              "app": "monitoring-app",
+              "cluster": "infra-ops-lab",
+              "container": "monitoring-app",
+              "detected_level": "info",
+              "instance": "application/monitoring-app-85bfc7fddb-8657g:monitoring-app",
+              "job": "application/monitoring-app",
+              "namespace": "application",
+              "node": "k8s-worker1",
+              "pod": "monitoring-app-85bfc7fddb-8657g",
+              "service_name": "monitoring-app",
+              "source": "pod"
+            },
+            "values": [
+              [
+                "1796093989711263075",
+                "2026-12-01T02:59:49.711Z  INFO 1 --- [monitoring-app] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms\n"
+              ],
+              [
+                "1796093989709599141",
+                "2026-12-01T02:59:49.708Z  INFO 1 --- [monitoring-app] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'\n"
+              ],
+              [
+                "1796093989708528052",
+                "2026-12-01T02:59:49.708Z  INFO 1 --- [monitoring-app] [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'\n"
+              ],
+              [
+                "1796093989313971124",
+                "2026-12-01T02:59:49.313Z  INFO 1 --- [monitoring-app] [           main] c.i.monitoring.MonitoringAppApplication  : Started MonitoringAppApplication in 8.891 seconds (process running for 10.431)\n"
+              ],
+              [
+                "1796093989306319553",
+                "2026-12-01T02:59:49.305Z  INFO 1 --- [monitoring-app] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8080 (http) with context path '/'\n"
+              ],
+              [
+                "1796093989064218440",
+                "2026-12-01T02:59:49.061Z  INFO 1 --- [monitoring-app] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'\n"
+              ],
+              [
+                "1796093986522045834",
+                "2026-12-01T02:59:46.521Z  INFO 1 --- [monitoring-app] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 3962 ms\n"
+              ],
+              [
+                "1796093986168855927",
+                "2026-12-01T02:59:46.168Z  INFO 1 --- [monitoring-app] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.24]\n"
+              ],
+              [
+                "1796093986167620578",
+                "2026-12-01T02:59:46.167Z  INFO 1 --- [monitoring-app] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]\n"
+              ],
+              [
+                "1796093986114483935",
+                "2026-12-01T02:59:46.114Z  INFO 1 --- [monitoring-app] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8080 (http)\n"
+              ],
+              [
+                "1796093982313435133",
+                "2026-12-01T02:59:42.312Z  INFO 1 --- [monitoring-app] [           main] c.i.monitoring.MonitoringAppApplication  : No active profile set, falling back to 1 default profile: \"default\"\n"
+              ],
+              [
+                "1796093982313310827",
+                "2026-12-01T02:59:42.309Z  INFO 1 --- [monitoring-app] [           main] c.i.monitoring.MonitoringAppApplication  : Starting MonitoringAppApplication v0.0.1-SNAPSHOT using Java 17.0.20.1 with PID 1 (/app/app.jar started by app in /app)\n"
+              ]
+            ]
+          },
+          {
+            "stream": {
+              "app": "monitoring-app",
+              "cluster": "infra-ops-lab",
+              "container": "monitoring-app",
+              "detected_level": "unknown",
+              "instance": "application/monitoring-app-85bfc7fddb-6fxbd:monitoring-app",
+              "job": "application/monitoring-app",
+              "namespace": "application",
+              "node": "k8s-worker2",
+              "pod": "monitoring-app-85bfc7fddb-6fxbd",
+              "service_name": "monitoring-app",
+              "source": "pod"
+            },
+            "values": [
+              [
+                "1796093993113469074",
+                "\n"
+              ],
+              [
+                "1796093993113432500",
+                " :: Spring Boot ::                (v4.1.1)\n"
+              ],
+              [
+                "1796093993113012051",
+                "\n"
+              ],
+              [
+                "1796093993113011471",
+                " =========|_|==============|___/=/_/_/_/\n"
+              ],
+              [
+                "1796093993113010809",
+                "  '  |____| .__|_| |_|_| |_\\__, | / / / /\n"
+              ],
+              [
+                "1796093993113010104",
+                " \\\\/  ___)| |_)| | | | | || (_| |  ) ) ) )\n"
+              ],
+              [
+                "1796093993113009442",
+                "( ( )\\___ | '_ | '_| | '_ \\/ _` | \\ \\ \\ \\\n"
+              ],
+              [
+                "1796093993113008489",
+                " /\\\\ / ___'_ __ _ _(_)_ __  __ _ \\ \\ \\ \\\n"
+              ],
+              [
+                "1796093993112981318",
+                "  .   ____          _            __ _ _\n"
+              ],
+              [
+                "1796093993111577735",
+                "\n"
+              ]
+            ]
+          },
+          {
+            "stream": {
+              "app": "monitoring-app",
+              "cluster": "infra-ops-lab",
+              "container": "monitoring-app",
+              "detected_level": "unknown",
+              "instance": "application/monitoring-app-85bfc7fddb-8657g:monitoring-app",
+              "job": "application/monitoring-app",
+              "namespace": "application",
+              "node": "k8s-worker1",
+              "pod": "monitoring-app-85bfc7fddb-8657g",
+              "service_name": "monitoring-app",
+              "source": "pod"
+            },
+            "values": [
+              [
+                "1796093981922724104",
+                "\n"
+              ],
+              [
+                "1796093981922696659",
+                " :: Spring Boot ::                (v4.1.1)\n"
+              ],
+              [
+                "1796093981922476464",
+                "\n"
+              ],
+              [
+                "1796093981922475869",
+                " =========|_|==============|___/=/_/_/_/\n"
+              ],
+              [
+                "1796093981922475190",
+                "  '  |____| .__|_| |_|_| |_\\__, | / / / /\n"
+              ],
+              [
+                "1796093981922474552",
+                " \\\\/  ___)| |_)| | | | | || (_| |  ) ) ) )\n"
+              ],
+              [
+                "1796093981922473745",
+                "( ( )\\___ | '_ | '_| | '_ \\/ _` | \\ \\ \\ \\\n"
+              ],
+              [
+                "1796093981922472853",
+                " /\\\\ / ___'_ __ _ _(_)_ __  __ _ \\ \\ \\ \\\n"
+              ],
+              [
+                "1796093981922469072",
+                "  .   ____          _            __ _ _\n"
+              ],
+              [
+                "1796093981922351093",
+                "\n"
+              ]
+            ]
+          },
+          {
+            "stream": {
+              "cluster": "infra-ops-lab",
+              "detected_level": "unknown",
+              "instance": "loki.source.kubernetes_events.cluster_events",
+              "job": "integrations/kubernetes/eventhandler",
+              "namespace": "application",
+              "service_name": "integrations/kubernetes/eventhandler",
+              "source": "kubernetes-event"
+            },
+            "values": [
+              [
+                "1796094162000000000",
+                "name=monitoring-app kind=Ingress objectAPIversion=networking.k8s.io/v1 objectRV=107499 eventRV=107557 reportingcontroller=nginx-ingress-controller sourcecomponent=nginx-ingress-controller reason=AddedOrUpdated type=Normal count=1 msg=\"Configuration for application/monitoring-app was added or updated\" "
+              ],
+              [
+                "1796093990000000000",
+                "name=monitoring-app-85bfc7fddb-6fxbd kind=Pod objectAPIversion=v1 objectRV=105525 eventRV=107171 reportinginstance=k8s-worker2 reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=k8s-worker2 reason=Started type=Normal count=1 msg=\"Container started\" "
+              ],
+              [
+                "1796093990000000000",
+                "name=monitoring-app-85bfc7fddb-6fxbd kind=Pod objectAPIversion=v1 objectRV=105525 eventRV=107170 reportinginstance=k8s-worker2 reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=k8s-worker2 reason=Created type=Normal count=1 msg=\"Container created\" "
+              ],
+              [
+                "1796093989000000000",
+                "name=monitoring-app-85bfc7fddb-6fxbd kind=Pod objectAPIversion=v1 objectRV=105525 eventRV=107168 reportinginstance=k8s-worker2 reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=k8s-worker2 reason=Pulled type=Normal count=1 msg=\"Container image \\\"docker.io/dltjddn0924/monitoring-app:v3\\\" already present on machine and can be accessed by the pod\" "
+              ],
+              [
+                "1796093989000000000",
+                "name=monitoring-app-85bfc7fddb-6fxbd kind=Pod objectAPIversion=v1 objectRV=105525 eventRV=107167 reportinginstance=k8s-worker2 reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=k8s-worker2 reason=SandboxChanged type=Normal count=4 msg=\"Pod sandbox changed, it will be killed and re-created.\" "
+              ],
+              [
+                "1796093978000000000",
+                "name=monitoring-app-85bfc7fddb-8657g kind=Pod objectAPIversion=v1 objectRV=106614 eventRV=107119 reportinginstance=k8s-worker1 reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=k8s-worker1 reason=Started type=Normal count=1 msg=\"Container started\" "
+              ],
+              [
+                "1796093978000000000",
+                "name=monitoring-app-85bfc7fddb-8657g kind=Pod objectAPIversion=v1 objectRV=106614 eventRV=107118 reportinginstance=k8s-worker1 reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=k8s-worker1 reason=Created type=Normal count=1 msg=\"Container created\" "
+              ],
+              [
+                "1796093978000000000",
+                "name=monitoring-app-85bfc7fddb-8657g kind=Pod objectAPIversion=v1 objectRV=106614 eventRV=107116 reportinginstance=k8s-worker1 reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=k8s-worker1 reason=Pulled type=Normal count=1 msg=\"Container image \\\"docker.io/dltjddn0924/monitoring-app:v3\\\" already present on machine and can be accessed by the pod\" "
+              ],
+              [
+                "1796093978000000000",
+                "name=monitoring-app-85bfc7fddb-8657g kind=Pod objectAPIversion=v1 objectRV=106614 eventRV=107115 reportinginstance=k8s-worker1 reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=k8s-worker1 reason=SandboxChanged type=Normal count=3 msg=\"Pod sandbox changed, it will be killed and re-created.\" "
+              ],
+              [
+                "1796093974000000000",
+                "name=monitoring-app-85bfc7fddb-6fxbd kind=Pod objectAPIversion=v1 objectRV=105525 eventRV=107076 reportinginstance=k8s-worker2 reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=k8s-worker2 reason=SandboxChanged type=Normal count=3 msg=\"Pod sandbox changed, it will be killed and re-created.\" "
+              ],
+              [
+                "1796093973000000000",
+                "name=monitoring-app-85bfc7fddb-8657g kind=Pod objectAPIversion=v1 objectRV=106614 eventRV=106937 reportinginstance=k8s-worker1 reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=k8s-worker1 reason=SandboxChanged type=Normal count=2 msg=\"Pod sandbox changed, it will be killed and re-created.\" "
+              ]
+            ]
+          },
+          {
+            "stream": {
+              "cluster": "infra-ops-lab",
+              "detected_level": "warn",
+              "instance": "loki.source.kubernetes_events.cluster_events",
+              "job": "integrations/kubernetes/eventhandler",
+              "namespace": "application",
+              "service_name": "integrations/kubernetes/eventhandler",
+              "source": "kubernetes-event"
+            },
+            "values": [
+              [
+                "1796094483000000000",
+                "name=monitoring-app-85bfc7fddb-8657g kind=Pod objectAPIversion=v1 objectRV=107173 eventRV=108125 reportingcontroller=node-controller sourcecomponent=node-controller reason=NodeNotReady type=Warning count=1 msg=\"Node is not ready\" "
+              ],
+              [
+                "1796093974000000000",
+                "name=monitoring-app-85bfc7fddb-6fxbd kind=Pod objectAPIversion=v1 objectRV=105525 eventRV=107078 reportinginstance=k8s-worker2 reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=k8s-worker2 reason=FailedCreatePodSandBox type=Warning count=1 msg=\"Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \\\"186a5d3c41de4d59e7259658fdff15a840458dcaa4a05ad64126a8a0c27524ef\\\": plugin type=\\\"flannel\\\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\" "
+              ],
+              [
+                "1796093973000000000",
+                "name=monitoring-app-85bfc7fddb-6fxbd kind=Pod objectAPIversion=v1 objectRV=105525 eventRV=107071 reportinginstance=k8s-worker2 reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=k8s-worker2 reason=FailedCreatePodSandBox type=Warning count=1 msg=\"Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \\\"4c62b69c082c561b7a9ed7ffcce6e8eb1a008c03f115085554748215ad9f4f46\\\": plugin type=\\\"flannel\\\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\" "
+              ],
+              [
+                "1796093973000000000",
+                "name=monitoring-app-85bfc7fddb-8657g kind=Pod objectAPIversion=v1 objectRV=106614 eventRV=106939 reportinginstance=k8s-worker1 reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=k8s-worker1 reason=FailedCreatePodSandBox type=Warning count=1 msg=\"Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \\\"31e02ef8f87fb449d984ceef0238172c6418eadbdc95c431823f315edb43727f\\\": plugin type=\\\"flannel\\\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\" "
+              ],
+              [
+                "1796093973000000000",
+                "name=monitoring-app-85bfc7fddb-6fxbd kind=Pod objectAPIversion=v1 objectRV=105525 eventRV=107058 reportinginstance=k8s-worker2 reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=k8s-worker2 reason=FailedCreatePodSandBox type=Warning count=1 msg=\"Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \\\"8fb12c02766d98da2af6bcd8c42d6896285525ee2fa414ce7ac773d1169f9cc2\\\": plugin type=\\\"flannel\\\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\" "
+              ],
+              [
+                "1796093972000000000",
+                "name=monitoring-app-85bfc7fddb-8657g kind=Pod objectAPIversion=v1 objectRV=106614 eventRV=106912 reportinginstance=k8s-worker1 reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=k8s-worker1 reason=FailedCreatePodSandBox type=Warning count=1 msg=\"Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox \\\"09fdaecdf2d2d3f94784372908263aa2c132304c5d043e89c021facfb05420df\\\": plugin type=\\\"flannel\\\" failed (add): failed to load flannel 'subnet.env' file: open /run/flannel/subnet.env: no such file or directory. Check the flannel pod log for this node.\" "
+              ]
+            ]
+          }
+        ],
+        "stats": {
+          "summary": {
+            "bytesProcessedPerSecond": 1826822,
+            "linesProcessedPerSecond": 8165,
+            "totalBytesProcessed": 38706,
+            "totalLinesProcessed": 173,
+            "execTime": 0.021188,
+            "queueTime": 0.000524,
+            "subqueries": 0,
+            "totalEntriesReturned": 61,
+            "splits": 2,
+            "shards": 2,
+            "totalPostFilterLines": 173,
+            "totalStructuredMetadataBytesProcessed": 5146
+          },
+          "querier": {
+            "store": {
+              "totalChunksRef": 0,
+              "totalChunksDownloaded": 0,
+              "chunksDownloadTime": 0,
+              "queryReferencedStructuredMetadata": false,
+              "queryUsedV2Engine": false,
+              "chunk": {
+                "headChunkBytes": 0,
+                "headChunkLines": 0,
+                "decompressedBytes": 0,
+                "decompressedLines": 0,
+                "compressedBytes": 0,
+                "totalDuplicates": 0,
+                "postFilterLines": 0,
+                "headChunkStructuredMetadataBytes": 0,
+                "decompressedStructuredMetadataBytes": 0
+              },
+              "chunkRefsFetchTime": 0,
+              "congestionControlLatency": 0,
+              "pipelineWrapperFilteredLines": 0,
+              "dataobj": {
+                "prePredicateDecompressedRows": 0,
+                "prePredicateDecompressedBytes": 0,
+                "prePredicateDecompressedStructuredMetadataBytes": 0,
+                "postPredicateRows": 0,
+                "postPredicateDecompressedBytes": 0,
+                "postPredicateStructuredMetadataBytes": 0,
+                "postFilterRows": 0,
+                "pagesScanned": 0,
+                "pagesDownloaded": 0,
+                "pagesDownloadedBytes": 0,
+                "pageBatches": 0,
+                "totalRowsAvailable": 0,
+                "totalPageDownloadTime": 0
+              }
+            },
+            "querierExecTime": 0.012224
+          },
+          "ingester": {
+            "totalReached": 2,
+            "totalChunksMatched": 1,
+            "totalBatches": 4,
+            "totalLinesSent": 61,
+            "store": {
+              "totalChunksRef": 4,
+              "totalChunksDownloaded": 4,
+              "chunksDownloadTime": 416707,
+              "queryReferencedStructuredMetadata": false,
+              "queryUsedV2Engine": false,
+              "chunk": {
+                "headChunkBytes": 548,
+                "headChunkLines": 2,
+                "decompressedBytes": 38158,
+                "decompressedLines": 171,
+                "compressedBytes": 6169,
+                "totalDuplicates": 0,
+                "postFilterLines": 173,
+                "headChunkStructuredMetadataBytes": 16,
+                "decompressedStructuredMetadataBytes": 5130
+              },
+              "chunkRefsFetchTime": 640788,
+              "congestionControlLatency": 0,
+              "pipelineWrapperFilteredLines": 0,
+              "dataobj": {
+                "prePredicateDecompressedRows": 0,
+                "prePredicateDecompressedBytes": 0,
+                "prePredicateDecompressedStructuredMetadataBytes": 0,
+                "postPredicateRows": 0,
+                "postPredicateDecompressedBytes": 0,
+                "postPredicateStructuredMetadataBytes": 0,
+                "postFilterRows": 0,
+                "pagesScanned": 0,
+                "pagesDownloaded": 0,
+                "pagesDownloadedBytes": 0,
+                "pageBatches": 0,
+                "totalRowsAvailable": 0,
+                "totalPageDownloadTime": 0
+              }
+            },
+            "recvWaitTime": 0.003295
+          },
+          "cache": {
+            "chunk": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "index": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "result": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "statsResult": {
+              "entriesFound": 0,
+              "entriesRequested": 1,
+              "entriesStored": 1,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 2,
+              "downloadTime": 7916,
+              "queryLengthServed": 0
+            },
+            "volumeResult": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "seriesResult": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "labelResult": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            },
+            "instantMetricResult": {
+              "entriesFound": 0,
+              "entriesRequested": 0,
+              "entriesStored": 0,
+              "bytesReceived": 0,
+              "bytesSent": 0,
+              "requests": 0,
+              "downloadTime": 0,
+              "queryLengthServed": 0
+            }
+          },
+          "index": {
+            "totalChunks": 0,
+            "postFilterChunks": 0,
+            "shardsDuration": 0,
+            "usedBloomFilters": false,
+            "totalStreams": 0,
+            "chunkRefsLookupTime": 0,
+            "bloomFilterTime": 0
+          }
+        }
+      }
+    }
+  }
+}

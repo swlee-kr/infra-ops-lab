@@ -54,6 +54,9 @@ cd ~/infra-ops-lab
 
 ## Scenario 2 — Pod Failure
 
+상태: `2026-11-23 통합 재시험 완료`
+증거: [`incidents/pod-failure.md`](incidents/pod-failure.md)
+
 대상: worker1에 배치된 `monitoring-app` Pod 한 개
 
 목적: Deployment 자가 복구, replica 저하 경보, 서비스 연속성을 함께 검증한다.
@@ -111,6 +114,9 @@ done
 
 ## Scenario 4 — Worker VM Failure
 
+상태: `2026-12-01 통합 실험·복구 검증 완료`
+증거: [`incidents/worker-failure.md`](incidents/worker-failure.md)
+
 대상: **`k8s-worker1`만** (`192.168.64.9`)
 
 목적: VM 장애가 Zabbix Host Down과 Kubernetes Node NotReady로 각각 관측되며 worker2 replica가 서비스를 유지하는지 측정한다.
@@ -155,6 +161,8 @@ Master에서 확인한다.
 - 복구 후 HTTP 성공
 - Prometheus·Alertmanager 경보 해제
 - Alertmanager active 목록에서 경보 해제
+
+실측 결과는 `2,385/2,400` 성공(`99.38%`)이었다. VM 중단 후 Kubernetes가 Node 상태를 `Unknown`으로 바꾸기 전까지 worker1 Endpoint가 잠시 Ready로 남아 15건이 타임아웃됐다. 따라서 이 시험은 무중단으로 판정하지 않으며, 동일 시험의 재현 시에도 실제 CSV로 영향 범위를 다시 측정한다.
 
 ## 증거 수집
 

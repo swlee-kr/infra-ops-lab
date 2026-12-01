@@ -4,6 +4,8 @@
 
 가상화 기반 고가용성 Kubernetes 인프라를 직접 구축하고, Linux·Kubernetes·애플리케이션을 서로 다른 관측 계층에서 탐지한 뒤 서비스 영향 측정, 조사, 복구, 검증, GenAI 보조 분석까지 연결하는 인프라 운영 포트폴리오다.
 
+면접·제출용 요약: [PORTFOLIO.md](PORTFOLIO.md)
+
 > 이 프로젝트의 고가용성 범위는 **두 Worker에 분산된 애플리케이션 서비스 연속성**이다. 단일 Control Plane이나 단일 Prometheus 자체가 HA라는 뜻은 아니다.
 
 ## Portfolio Summary
@@ -22,6 +24,7 @@
 - RollingUpdate 개선 후 `1,800/1,800`, v2→v3 배포에서 `600/600` 요청 성공을 측정했다.
 - worker1 CPU를 97.60~100%로 5분 이상 유지해 Zabbix Problem/Resolved를 재현하면서 HTTP `2,100/2,100` 성공을 확인했다.
 - `/api/slow` p95 약 2.017초를 Prometheus가 Pending/Firing으로 감지하고, Alertmanager·Grafana·Loki를 같은 시간축에서 연계했다.
+- Worker1 VM 중단 시험에서 Zabbix Host 문제와 Kubernetes NodeNotReady·Replica 경보를 함께 관측하고 복구까지 검증했다. Ingress 연속 요청은 `2,385/2,400(99.38%)`으로, 15건의 timeout을 숨기지 않고 원인을 분석했다.
 - 장애 데이터를 Python으로 정규화하고 GenAI가 `관측 사실 / 가능한 원인 / 권장 확인`을 분리하도록 구현했다.
 - GenAI에는 인프라 변경 권한을 주지 않아 분석과 실제 복구 실행의 책임을 분리했다.
 
@@ -42,7 +45,7 @@ MacBook ARM64
     ├── k8s-worker1 (192.168.64.9): monitoring-app replica A
     └── k8s-worker2 (192.168.64.10): monitoring-app replica B + Grafana/Loki
 
-Client -> Kubernetes Service -> Ready Pod A/B
+Client -> Ingress Controller -> Kubernetes Service -> Ready Pod A/B
 VM -> Zabbix -> Trigger -> Notification
 Kubernetes/App -> Prometheus -> Alertmanager Web UI/API
 Pod logs/Events -> Alloy -> Loki -> Grafana
@@ -65,13 +68,14 @@ Incident evidence -> Python -> GenAI advisory analysis -> Report
 
 ## Current Status
 
-상태 기준일: 2026-11-29
+상태 기준일: 2026-12-01
 
 | 영역 | 상태 | 검증 근거 |
 |---|---|---|
 | Ubuntu VM·Network·SSH | 완료 | 세 VM 고유 ID, 고정 주소, 상호 통신, DNS |
 | Kubernetes kubeadm cluster | 완료 | Master + Worker 2대, Node 3/3 Ready |
 | Application HA | 완료 | 2 replicas, topology spread, probes, PDB |
+| Ingress 외부 경로 | 완료 | F5 NGINX Ingress Controller 5.8.1, 200/200, 두 Pod 103/97 |
 | RollingUpdate | 완료 | 개선 후 1,800/1,800, v2→v3 600/600 성공 |
 | Zabbix | 완료 | 세 Host 수집, Linux·kubelet·containerd·ICMP Trigger |
 | Prometheus | 완료 | 14 targets UP, Node/Pod/Replica/App metrics |
@@ -80,10 +84,10 @@ Incident evidence -> Python -> GenAI advisory analysis -> Report
 | 외부 알림 | 범위 제외 | 사용자가 선택하지 않음; Alertmanager Web UI·API로 로컬 검증 |
 | Loki + Alloy | 완료 | ARM64 배포, Pod logs·Events 라벨, 실제 `/api/slow` WARN 조회 |
 | 자동화 | 구현·로컬 검증 완료 | HTTP 측정, 상태 확인, 증거 수집, 보고서 생성 |
-| 실제 4개 사고 시나리오 | 3/4 현재 통합 완료 | CPU·Latency·Pod 완료; Worker VM 통합 재시험 필요 |
+| 실제 4개 사고 시나리오 | 4/4 완료 | CPU·Latency·Pod·Worker VM 장애와 복구 증거 보존 |
 | GenAI | Dry-run 완료 | Responses API Structured Outputs, 실제 API 호출 대기 |
 
-프로젝트는 핵심 인프라, metric, 로그 관측이 동작한다. Pod 장애 통합 재시험까지 완료했으며, **주요 포트폴리오 시나리오인 Worker VM 장애의 현재 통합 증거를 남기면 최종 완료**다. 외부 메시지 전송은 사용자의 범위 결정에 따라 제외한다.
+프로젝트의 구축·배포·관측·장애 주입·조사·복구·검증 범위를 완료했다. 외부 메시지 전송은 사용자의 범위 결정에 따라 제외하고 Alertmanager Web UI/API와 Zabbix Problem/Resolved로 경보 수명주기를 검증했다. GenAI는 안전 경계를 확인하는 dry-run 범위이며 실제 복구 권한이 없다.
 
 ## Verified Results
 
@@ -103,6 +107,9 @@ Incident evidence -> Python -> GenAI advisory analysis -> Report
 | Latency 복구 후 `/api/test` | 20 | 20 (100%) | p95 9.050ms, Prometheus·Alertmanager 경보 해제 |
 | Worker1 CPU overload | 2,100 | 2,100 (100%) | Zabbix 97.60~100%, Problem/Resolved, p95 11.533ms |
 | CPU 복구 후 `/api/test` | 20 | 20 (100%) | p95 6.812ms, 시험 프로세스 정리·핵심 서비스 active |
+| Ingress 정상 기준선 | 200 | 200 (100%) | p95 18.748ms, 두 Pod 103/97 처리 |
+| Worker1 VM failure | 2,400 | 2,385 (99.38%) | Node 감지 전환 중 timeout 15건, 무중단 아님 |
+| Worker1 VM recovery | 200 | 200 (100%) | p95 17.048ms, 두 Pod 113/87 처리, 경보 해제 |
 
 원본 CSV는 [docs/results](docs/results)에 보존한다. 단일 성공 시험을 모든 환경의 무중단 보장으로 확대 해석하지 않는다.
 
@@ -111,6 +118,8 @@ Incident evidence -> Python -> GenAI advisory analysis -> Report
 CPU 과부하의 12단계 실험 기록: [docs/incidents/cpu-overload.md](docs/incidents/cpu-overload.md)
 
 Pod 장애의 초기 실패와 개선 후 재검증 기록: [docs/incidents/pod-failure.md](docs/incidents/pod-failure.md)
+
+Worker VM 장애의 다계층 탐지와 복구 기록: [docs/incidents/worker-failure.md](docs/incidents/worker-failure.md)
 
 ## Quick Health Check
 
@@ -129,7 +138,9 @@ Master에서 Kubernetes 내부 상태를 확인한다.
 HTTP 가용성과 지연시간을 CSV로 저장한다.
 
 ```bash
-SCENARIO=normal REQUESTS=600 ./scripts/traffic-test.sh
+HOST_HEADER=app.infra-ops.local \
+SCENARIO=normal REQUESTS=600 \
+./scripts/traffic-test.sh http://192.168.64.8:30081/api/test
 ```
 
 ## Incident Workflow
@@ -160,7 +171,7 @@ GenAI는 선택 사항이며 자동 복구 권한이 없다. 사용법: [docs/ge
 
 ```text
 app/          Spring Boot test application and Dockerfile
-kubernetes/   application Deployment, Service, PDB
+kubernetes/   application Deployment, Service, Ingress, PDB
 monitoring/   Zabbix, Prometheus, Grafana, Alertmanager, Loki/Alloy
 scripts/      repeatable operational checks and controlled load
 automation/   HTTP measurement, incident collection, GenAI, reporting
@@ -174,6 +185,7 @@ docs/         architecture, setup, monitoring, alerts, incidents, evidence
 애플리케이션과 Kubernetes 모니터링 구성은 Kustomize로 렌더링·배포한다.
 
 ```bash
+kubectl apply -k kubernetes/ingress-controller
 kubectl apply -k kubernetes
 kubectl apply -k monitoring/prometheus
 kubectl apply -k monitoring/grafana
@@ -206,6 +218,7 @@ docker compose --env-file monitoring/zabbix/.env \
 - Helm보다 Kubernetes resource를 먼저 이해하기 위해 핵심 구성은 YAML·Kustomize로 관리했다.
 - 외부 메시지 알림은 사용자 범위 결정에 따라 제외하고 Alertmanager Web UI/API에서 경보 수명주기를 검증했다.
 - 단일 Control Plane, 단일 Prometheus·Grafana·Loki 구성은 모니터링 자체의 고가용성을 제공하지 않는다.
+- 단일 Ingress Controller를 worker2에 배치했으므로 이번 worker1 장애 경로는 검증했지만 Ingress 계층 자체는 HA가 아니다.
 - 운영 자동화는 읽기·측정·보고서 생성에 집중하고 GenAI와 자동화 코드에 파괴적 복구 권한을 주지 않았다.
 
 ## Documentation
@@ -219,6 +232,7 @@ docker compose --env-file monitoring/zabbix/.env \
 - [Alertmanager](docs/alertmanager.md)
 - [Loki + Alloy](docs/loki.md)
 - [RollingUpdate](docs/rolling-update.md)
+- [Ingress and traffic routing](docs/ingress.md)
 - [Linux CPU·Memory·Disk 실습](docs/linux-resource-labs.md)
 - [Incident Runbook](docs/runbook.md)
 - [GenAI boundary](docs/genai.md)

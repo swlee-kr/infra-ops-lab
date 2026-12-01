@@ -16,6 +16,7 @@ MacBook (ARM64)
     │   └── monitoring-app replica A
     └── k8s-worker2 192.168.64.10
         ├── monitoring-app replica B
+        ├── NGINX Ingress Controller
         ├── Grafana
         ├── Loki
         └── Grafana Alloy
@@ -24,13 +25,15 @@ MacBook (ARM64)
 ## 요청과 관측 흐름
 
 ```text
-Client -> NodePort 30080 -> Service -> Ready Pod A/B
+Client -> Ingress NodePort 30081 -> Ingress rule -> Service -> Ready Pod A/B
 
 Linux VM -> Zabbix Agent -> Zabbix Server -> Trigger -> Action
 Kubernetes/App -> Prometheus -> Alert Rule -> Alertmanager Web UI/API
 Pod logs/Events -> Alloy -> Loki -> Grafana Explore
 Prometheus + Loki -> Grafana Dashboard/Explore
 ```
+
+Ingress는 `app.infra-ops.local` host rule을 `monitoring-app:80` Service로 연결한다. Service의 EndpointSlice는 readiness를 통과한 Pod만 트래픽 대상으로 표시한다. Controller는 ARM64를 지원하는 F5 NGINX Ingress Controller OSS `5.8.1`이며 worker1 장애 시험과 감시 경로가 동시에 사라지지 않도록 worker2에 고정했다.
 
 ## 애플리케이션 고가용성
 
@@ -62,6 +65,7 @@ Control Plane taint는 일반 애플리케이션을 막는다. 위 세 모니터
 - Control Plane 자체의 고가용성
 - Prometheus·Loki 저장소의 고가용성
 - worker2 장애 중 Grafana·Loki 가용성
+- 단일 Ingress Controller Pod와 worker2의 고가용성
 - 영구 볼륨 장애 대응
 
 실제 운영 환경에서는 홀수 개 Control Plane, 별도 모니터링 노드, 영구 스토리지, Alertmanager 클러스터링과 백업이 필요하다. 포트폴리오에서는 이 차이를 숨기지 않고 “애플리케이션 서비스 연속성”과 “모니터링 자체 HA”를 구분한다.
