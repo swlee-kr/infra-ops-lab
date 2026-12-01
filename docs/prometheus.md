@@ -153,6 +153,12 @@ histogram_quantile(
 
 PromQL로 세 Node의 `Ready=1`, 애플리케이션 Pod 두 개의 `Running=1`, Deployment의 desired/available replica `2/2`, Pod별 CPU·메모리 지표를 확인했다. 이는 kube-state-metrics가 클러스터 `v1.37.0`에서 필요한 지표를 실제로 제공한다는 검증 결과이기도 하다.
 
+### 최종 Target 화면 증거
+
+![Prometheus target health](images/prometheus-targets.png)
+
+최종 화면에서 7개 scrape pool이 모두 녹색으로 표시된다. `kube-state-metrics 1/1`, `kubernetes-apiserver 1/1`, 세 노드의 `cadvisor 3/3`, `kubelet 3/3`, `resource 3/3`, 두 애플리케이션 Pod `2/2`, Prometheus 자체 `1/1`로 합계 `14/14 UP`이다. 이 화면은 각 수집 경로가 활성 상태임을 보여주며, 개별 metric의 의미와 값은 PromQL 검증 결과로 별도 확인했다.
+
 ## HTTP 히스토그램 문제와 해결
 
 처음 배포한 v2 애플리케이션에는 요청의 count, sum, max는 있었지만 `http_server_requests_seconds_bucket`이 없었다. `histogram_quantile()`은 bucket의 누적 분포를 이용하므로 bucket이 없으면 p95를 계산할 수 없다.

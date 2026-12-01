@@ -158,6 +158,12 @@ Zabbix DB에서 읽기 전용으로 확인한 결과:
 
 따라서 세 노드 모두 Host 생성, Agent 접속, Item 수집, 이력 저장까지 정상 동작한다. 새 Host는 처음에 기본 Item 43개와 Trigger 15개만 보일 수 있다. 디스크와 네트워크 인터페이스를 찾는 Low-Level Discovery가 실행되면 발견된 장치별 Item, Trigger, Graph가 추가된다.
 
+### 최종 Host 화면 증거
+
+![Zabbix Kubernetes hosts](images/zabbix-kubernetes-hosts.png)
+
+최종 화면은 프로젝트 호스트만 `Kubernetes` 이름으로 필터링한 결과다. Master와 Worker 2대가 각각 고유한 Agent interface를 사용하며, 세 호스트 모두 `Enabled`, 녹색 `ZBX` 상태이고 Linux Item 96개가 수집된다. 이는 단순 Host 등록이 아니라 Agent 연결과 Item 수집이 현재 정상임을 보여준다.
+
 ## 실제 Item 수집 검증
 
 연결 확인용 `agent.ping`에 그치지 않고 CPU, 메모리, 루트 파일시스템, 기본 네트워크 인터페이스의 최근 이력을 Zabbix DB에서 읽기 전용으로 확인했다. 다음 값은 `2026-09-22` 검증 시점의 스냅샷이며 부하에 따라 계속 변한다.

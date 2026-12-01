@@ -148,9 +148,15 @@ max by (namespace, pod) (
 Node Ready:                3
 Application Pods Running:  2
 Deployment Replicas:       Available 2 / Desired 2
-Application Pod Restarts:  0
+Application Pod Restarts:  4 (누적 시험 결과, 현재 Pod는 Running)
 CPU / Memory:              현재 v3 Pod 2개만 표시
 /api/slow p95:             약 2.14초
 ```
 
 따라서 Prometheus datasource, Kubernetes 상태, 애플리케이션 리소스와 HTTP 지표의 Grafana 시각화 단계를 완료했다.
+
+## 최종 화면 증거
+
+![Grafana Infra Ops Lab Overview](images/grafana-overview.png)
+
+캡처 화면에는 Node `3`, 애플리케이션 Pod `2`, Available/Desired replica `2/2`와 두 Pod의 CPU·메모리 시계열이 함께 표시된다. Pod restart `4`는 장애 실습 중 발생한 누적값이며, 현재 가용성은 Running Pod와 replica 패널로 별도 판단한다. `/api/slow` p95 약 `2.14s`도 같은 시간 범위에서 확인할 수 있다.

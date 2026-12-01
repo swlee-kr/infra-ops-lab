@@ -54,6 +54,24 @@ Incident evidence -> Python -> GenAI advisory analysis -> Report
 
 상세 설계와 한계: [docs/architecture.md](docs/architecture.md)
 
+### Unified Monitoring Dashboard
+
+![Grafana Infra Ops Lab overview](docs/images/grafana-overview.png)
+
+Grafana 한 화면에서 Kubernetes Node `3/3`, 애플리케이션 Pod `2`, Deployment replica `2/2`, Pod별 CPU·메모리와 HTTP request rate·5xx·p95 latency를 확인한다. 이 화면은 운영 상태를 빠르게 파악하기 위한 시각화이며, 장애 영향과 가용성 수치는 `docs/results`의 CSV·JSON 원본으로 별도 검증한다.
+
+### Linux VM Monitoring
+
+![Zabbix Kubernetes hosts](docs/images/zabbix-kubernetes-hosts.png)
+
+Zabbix는 Control Plane과 Worker 2대의 Agent interface를 감시한다. 캡처 시점에 세 호스트 모두 `Enabled`, Agent availability `ZBX` 녹색이며 각 호스트의 Linux Item 96개가 수집되고 있다.
+
+### Prometheus Scrape Health
+
+![Prometheus target health](docs/images/prometheus-targets.png)
+
+Prometheus는 kube-state-metrics, API Server, 세 노드의 cAdvisor·kubelet·resource metrics, 애플리케이션 Pod 2개와 Prometheus 자체를 수집한다. 캡처 시점의 7개 scrape pool은 합계 `14/14 UP`이다.
+
 ## Technology Responsibilities
 
 | Tool | 책임 | 대표 질문 |
