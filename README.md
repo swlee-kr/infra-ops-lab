@@ -4,10 +4,6 @@
 
 가상화 기반 고가용성 Kubernetes 인프라를 직접 구축하고, Linux·Kubernetes·애플리케이션을 서로 다른 관측 계층에서 탐지한 뒤 서비스 영향 측정, 조사, 복구, 검증, GenAI 보조 분석까지 연결하는 인프라 운영 포트폴리오다.
 
-면접·제출용 요약: [PORTFOLIO.md](PORTFOLIO.md)
-
-> 이 프로젝트의 고가용성 범위는 **두 Worker에 분산된 애플리케이션 서비스 연속성**이다. 단일 Control Plane이나 단일 Prometheus 자체가 HA라는 뜻은 아니다.
-
 ## Portfolio Summary
 
 | 구분 | 내용 |
